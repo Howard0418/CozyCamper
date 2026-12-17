@@ -16,6 +16,7 @@ namespace CozyCamper
     {
         public const float WorldRadius = 215f;
         private GameObject _worldRoot;
+        private GameObject _skyDomeGo;
         private Material _skyMat;
         private Texture2D _skyGradTex;
         private GameObject _sunVisual;
@@ -149,6 +150,7 @@ namespace CozyCamper
 
             var dome = GameObject.CreatePrimitive(PrimitiveType.Sphere);
             dome.name = "StylizedSkyDome";
+            _skyDomeGo = dome;
             dome.transform.SetParent(_worldRoot.transform, false);
             dome.transform.localScale = Vector3.one * 580f;
             Destroy(dome.GetComponent<Collider>());
@@ -219,6 +221,11 @@ namespace CozyCamper
             var r = puff.GetComponent<Renderer>();
             r.shadowCastingMode = ShadowCastingMode.Off;
             r.receiveShadows = false;
+        }
+
+        public void SetSkyDomeVisible(bool visible)
+        {
+            if (_skyDomeGo != null) _skyDomeGo.SetActive(visible);
         }
 
         public void UpdateSkyTheme(Color horizonCol, Color midSkyCol, Color zenithCol, Color cloudTint, Vector3 sunPos, bool showStars)
@@ -603,16 +610,26 @@ namespace CozyCamper
             l.range = 14f;
             l.intensity = 2.8f;
 
-            // Cozy wooden picnic table next to campfire
-            var table = new GameObject("PicnicTable").transform;
-            table.SetParent(campRoot, false);
-            table.localPosition = new Vector3(3.2f, 0f, -1.6f);
-            table.localRotation = Quaternion.Euler(0f, -28f, 0f);
-            CozyVisuals.CreatePart(PrimitiveType.Cube, "Top", table, new Vector3(0f, 0.78f, 0f), new Vector3(2.2f, 0.12f, 1.05f), tableWood);
-            CozyVisuals.CreatePart(PrimitiveType.Cube, "BenchL", table, new Vector3(0f, 0.42f, 0.85f), new Vector3(2.1f, 0.1f, 0.38f), tableWood);
-            CozyVisuals.CreatePart(PrimitiveType.Cube, "BenchR", table, new Vector3(0f, 0.42f, -0.85f), new Vector3(2.1f, 0.1f, 0.38f), tableWood);
-            CozyVisuals.CreatePart(PrimitiveType.Cube, "Leg1", table, new Vector3(-0.8f, 0.38f, 0f), new Vector3(0.14f, 0.76f, 1.6f), woodMat);
-            CozyVisuals.CreatePart(PrimitiveType.Cube, "Leg2", table, new Vector3(0.8f, 0.38f, 0f), new Vector3(0.14f, 0.76f, 1.6f), woodMat);
+            // Realistic Poly Haven CC0 wooden camp table, folding stools & barrel stove next to campfire!
+            var campTbl = CozyVisuals.InstantiateCC0Model("Realistic/Models/wood_table/wood_table", "CampTablePBR", campRoot, Vector3.zero, new Vector3(0f, -28f, 0f), Vector3.one);
+            if (campTbl != null)
+            {
+                CozyVisuals.FitModelToBounds(campTbl, new Vector3(3.1f, 0f, -1.6f), 1.8f, 0.85f);
+                var stool1 = CozyVisuals.InstantiateCC0Model("Realistic/Models/camp_stool/camp_stool", "CampStool1", campRoot, Vector3.zero, new Vector3(0f, 35f, 0f), Vector3.one);
+                CozyVisuals.FitModelToBounds(stool1, new Vector3(2.2f, 0f, -2.5f), 0.55f, 0.52f);
+                var stool2 = CozyVisuals.InstantiateCC0Model("Realistic/Models/camp_stool/camp_stool", "CampStool2", campRoot, Vector3.zero, new Vector3(0f, -125f, 0f), Vector3.one);
+                CozyVisuals.FitModelToBounds(stool2, new Vector3(3.9f, 0f, -0.8f), 0.55f, 0.52f);
+                var stove = CozyVisuals.InstantiateCC0Model("Realistic/Models/camp_stove/camp_stove", "CampStovePBR", campRoot, Vector3.zero, new Vector3(0f, 15f, 0f), Vector3.one);
+                CozyVisuals.FitModelToBounds(stove, new Vector3(-2.1f, 0f, -1.5f), 0.72f, 1.05f);
+            }
+            else
+            {
+                var table = new GameObject("PicnicTable").transform;
+                table.SetParent(campRoot, false);
+                table.localPosition = new Vector3(3.2f, 0f, -1.6f);
+                table.localRotation = Quaternion.Euler(0f, -28f, 0f);
+                CozyVisuals.CreatePart(PrimitiveType.Cube, "Top", table, new Vector3(0f, 0.78f, 0f), new Vector3(2.2f, 0.12f, 1.05f), tableWood);
+            }
 
             // Wooden campsite signpost
             var sign = new GameObject("CampSignpost").transform;

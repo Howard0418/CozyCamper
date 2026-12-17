@@ -42,6 +42,7 @@ namespace CozyCamper
         private ParticleSystem _ambientMotes;
         private Material _motesMat;
         private Volume _postVolume;
+        private Material _panoSkyMat;
         private Bloom _bloom;
         private ColorAdjustments _colorAdjust;
         private WhiteBalance _whiteBalance;
@@ -57,9 +58,28 @@ namespace CozyCamper
             _van = van;
             _weatherTimer = weatherChangeInterval;
             SetupPostProcessing();
+            SetupPanoramicSkybox();
             BuildRainParticleSystem();
             BuildAmbientMotesSystem();
             ApplyAtmosphere();
+        }
+
+        private void SetupPanoramicSkybox()
+        {
+            var skyTex = Resources.Load<Texture2D>("Realistic/Sky/day_sky_pano");
+            var panoShader = Shader.Find("Skybox/Panoramic");
+            if (skyTex == null || panoShader == null) return;
+
+            _panoSkyMat = new Material(panoShader) { name = "CozyRealisticPanoramicSky" };
+            if (_panoSkyMat.HasProperty("_MainTex")) _panoSkyMat.SetTexture("_MainTex", skyTex);
+            if (_panoSkyMat.HasProperty("_Mapping")) _panoSkyMat.SetFloat("_Mapping", 1f);
+            if (_panoSkyMat.HasProperty("_ImageType")) _panoSkyMat.SetFloat("_ImageType", 0f);
+            if (_panoSkyMat.HasProperty("_Exposure")) _panoSkyMat.SetFloat("_Exposure", 1.05f);
+            if (_panoSkyMat.HasProperty("_Tint")) _panoSkyMat.SetColor("_Tint", new Color(0.55f, 0.55f, 0.55f, 1f));
+
+            RenderSettings.skybox = _panoSkyMat;
+            if (_cam != null) _cam.clearFlags = CameraClearFlags.Skybox;
+            _world?.SetSkyDomeVisible(false);
         }
 
         private void SetupPostProcessing()
@@ -344,6 +364,26 @@ namespace CozyCamper
             if (_bloom != null)
             {
                 _bloom.intensity.Override(bloomIntensity);
+            }
+            if (_panoSkyMat != null)
+            {
+                if (CurrentPreset == TimeOfDayPreset.MorningSun)
+                {
+                    float exp = CurrentWeather == WeatherType.Sunny ? 1.08f : (CurrentWeather == WeatherType.Cloudy ? 0.78f : 0.58f);
+                    Color tint = CurrentWeather == WeatherType.Sunny ? new Color(0.54f, 0.54f, 0.56f, 1f) : new Color(0.42f, 0.45f, 0.50f, 1f);
+                    _panoSkyMat.SetFloat("_Exposure", exp);
+                    _panoSkyMat.SetColor("_Tint", tint);
+                }
+                else if (CurrentPreset == TimeOfDayPreset.GoldenSunset)
+                {
+                    _panoSkyMat.SetFloat("_Exposure", 0.86f);
+                    _panoSkyMat.SetColor("_Tint", new Color(0.68f, 0.44f, 0.34f, 1f));
+                }
+                else
+                {
+                    _panoSkyMat.SetFloat("_Exposure", 0.14f);
+                    _panoSkyMat.SetColor("_Tint", new Color(0.16f, 0.22f, 0.38f, 1f));
+                }
             }
             if (_motesMat != null && _motesMat.HasProperty("_EmissionColor"))
             {
