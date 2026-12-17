@@ -172,6 +172,7 @@ namespace CozyCamper
             Customization.Reset();
             Customization.ApplyToVan(Van);
             RegionSystem.Reset();
+            ScenicOverlookInteractable.ResetStatics();
             for (int i = 0; i < RegionGateInteractable.ActiveGates.Count; i++)
             {
                 if (RegionGateInteractable.ActiveGates[i] != null)

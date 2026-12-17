@@ -78,9 +78,9 @@ namespace CozyCamper
             _batteryText = CreateText("BatTxt", batBg.transform, "⚡ 100/100 (+0.7/s) | ☀ 晴朗", 15, TextAnchor.MiddleCenter, darkInk, Vector2.zero, Vector2.zero, new Vector2(0.5f, 0.5f), true);
             CreateText("KeySub", tl.transform, "[E]上下車 [B]內裝 [V]第一人稱 [I]背包 [U]改裝 [K]製作", 13, TextAnchor.MiddleLeft, new Color(0.40f, 0.44f, 0.40f), new Vector2(18f, -86f), new Vector2(386f, 22f), new Vector2(0f, 1f));
 
-            // Top-Center: Minimal Exploration Compass
-            var compBg = CreatePanel("CompassBar", canvasGo.transform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -24f), new Vector2(560f, 44f), creamBg);
-            _compassText = CreateText("CompTxt", compBg.transform, "🧭 北  |  🔥營地 9m  |  💧湖畔 52m  |  🌀風車 75m", 15, TextAnchor.MiddleCenter, darkInk, Vector2.zero, Vector2.zero, new Vector2(0.5f, 0.5f), true);
+            // Top-Center: Minimal Exploration Compass (4 Biomes & Landmarks)
+            var compBg = CreatePanel("CompassBar", canvasGo.transform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -24f), new Vector2(670f, 44f), creamBg);
+            _compassText = CreateText("CompTxt", compBg.transform, "🧭 北  |  🔥營地  |  💧湖畔  |  🌀風車  |  🔭觀測塔", 14, TextAnchor.MiddleCenter, darkInk, Vector2.zero, Vector2.zero, new Vector2(0.5f, 0.5f), true);
 
             // Top-Right: Resources + Compact Active Quest Tracker Card
             var tr = CreatePanel("TopRight", canvasGo.transform, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-26f, -24f), new Vector2(380f, 62f), creamBg);
@@ -174,14 +174,14 @@ namespace CozyCamper
 
         private void BuildQuestPanel(Transform parent, Color creamBg, Color darkInk)
         {
-            _questPanel = CreatePanel("QuestJournalPanel", parent, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(720f, 520f), creamBg);
-            _questJournalHeader = CreateText("QuestHdr", _questPanel.transform, "📋 陽光旅居手帳 (0 / 7)   [按 J 關閉]", 22, TextAnchor.MiddleCenter, darkInk, new Vector2(0f, -14f), new Vector2(680f, 34f), new Vector2(0.5f, 1f));
+            _questPanel = CreatePanel("QuestJournalPanel", parent, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(720f, 575f), creamBg);
+            _questJournalHeader = CreateText("QuestHdr", _questPanel.transform, "📋 陽光旅居手帳 (0 / 8)   [按 J 關閉]", 22, TextAnchor.MiddleCenter, darkInk, new Vector2(0f, -14f), new Vector2(680f, 34f), new Vector2(0.5f, 1f));
 
             _questRowTexts.Clear();
             var quests = CozyGameManager.Instance.Quests.Quests;
             for (int i = 0; i < quests.Count; i++)
             {
-                var row = CreatePanel($"QuestRow_{i}", _questPanel.transform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -60f - i * 63f), new Vector2(664f, 55f), new Color(0.92f, 0.89f, 0.82f));
+                var row = CreatePanel($"QuestRow_{i}", _questPanel.transform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -58f - i * 62f), new Vector2(664f, 54f), new Color(0.92f, 0.89f, 0.82f));
                 var txt = CreateText("Txt", row.transform, "", 14, TextAnchor.MiddleLeft, darkInk, new Vector2(14f, 0f), new Vector2(636f, 48f), new Vector2(0f, 0.5f));
                 _questRowTexts.Add(txt);
             }
@@ -400,7 +400,7 @@ namespace CozyCamper
                     PlayMode.OnFoot => "🚶 步行探索",
                     _ => "🛋️ 車內裝潢"
                 };
-                _modeText.text = $"{modeLabel} | 📍 {regionName} ({RegionSystem.UnlockedCount}/3)";
+                _modeText.text = $"{modeLabel} | 📍 {regionName} ({RegionSystem.UnlockedCount}/{RegionSystem.TotalRegions})";
 
                 float batPct = Mathf.Clamp01(gm.Van.Battery / gm.Van.MaxBattery);
                 _batteryFill.rectTransform.anchorMax = new Vector2(batPct, 1f);
@@ -418,10 +418,11 @@ namespace CozyCamper
                     string card = GetCardinalLabel(heading);
                     string lakeStr = FormatLandmark(curPos, heading, new Vector3(42f, 0f, 32f), "💧湖畔");
                     string windStr = FormatLandmark(curPos, heading, new Vector3(-58f, 0f, 48f), "🌀風車");
+                    string peakStr = FormatLandmark(curPos, heading, new Vector3(12f, 0f, -118f), "🔭觀測塔");
                     string thirdStr = gm.Mode == PlayMode.OnFoot
                         ? FormatLandmark(curPos, heading, gm.Van.transform.position, "🚐房車")
                         : FormatLandmark(curPos, heading, new Vector3(7.5f, 0f, 6f), "🔥營地");
-                    _compassText.text = $"🧭 {card}  |  {thirdStr}  |  {lakeStr}  |  {windStr}";
+                    _compassText.text = $"🧭 {card} | {thirdStr} | {lakeStr} | {windStr} | {peakStr}";
                 }
 
                 string buffTag = "";

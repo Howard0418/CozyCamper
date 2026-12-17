@@ -7,11 +7,13 @@ namespace CozyCamper
     {
         SunlitMeadow = 0,
         EmeraldLake = 1,
-        AmberRidge = 2
+        AmberRidge = 2,
+        CloudPeak = 3
     }
 
     public static class RegionSystem
     {
+        public const int TotalRegions = 4;
         private static readonly HashSet<RegionId> Unlocked = new HashSet<RegionId> { RegionId.SunlitMeadow };
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -36,6 +38,7 @@ namespace CozyCamper
         {
             RegionId.EmeraldLake => "翠湖松林",
             RegionId.AmberRidge => "琥珀高原 (風力 1.5x)",
+            RegionId.CloudPeak => "雲端觀測嶺 (風力 1.75x)",
             _ => "晨光草谷"
         };
 
@@ -45,12 +48,17 @@ namespace CozyCamper
                 return RegionId.EmeraldLake;
             if (pos.x < -28f && pos.z > 20f)
                 return RegionId.AmberRidge;
+            if (pos.z < -62f)
+                return RegionId.CloudPeak;
             return RegionId.SunlitMeadow;
         }
 
         public static float GetWindMultiplierAt(Vector3 pos)
         {
-            return GetRegionAt(pos) == RegionId.AmberRidge ? 1.5f : 1.0f;
+            var r = GetRegionAt(pos);
+            if (r == RegionId.CloudPeak) return 1.75f;
+            if (r == RegionId.AmberRidge) return 1.5f;
+            return 1.0f;
         }
 
         public static List<int> ExportUnlockedIds()

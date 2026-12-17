@@ -117,10 +117,13 @@ namespace CozyCamper
                     _waterMesh.RecalculateNormals();
                 }
             }
+            var cam = Camera.main;
+            Vector3 camPos = cam != null ? cam.transform.position : Vector3.zero;
             for (int i = 0; i < _swayTufts.Count; i++)
             {
                 var tf = _swayTufts[i];
                 if (tf == null) continue;
+                if ((tf.position - camPos).sqrMagnitude > 4225f) continue; // 65m distance sway culling for 60 FPS
                 float sway = Mathf.Sin(t * 1.85f + _swayPhase[i]) * 5.5f;
                 tf.localRotation = Quaternion.Euler(sway * 0.55f, _swayBaseYaw[i], sway);
             }
@@ -654,6 +657,34 @@ namespace CozyCamper
 
             Vector3 ridgeGatePos = new Vector3(-24f, SampleHeight(-24f, 22f), 22f);
             RegionGateInteractable.Spawn(RegionId.AmberRidge, ridgeGatePos, -45f, 4, 4, _worldRoot.transform);
+
+            Vector3 peakGatePos = new Vector3(6f, SampleHeight(6f, -64f), -64f);
+            RegionGateInteractable.Spawn(RegionId.CloudPeak, peakGatePos, 175f, 5, 4, _worldRoot.transform);
+
+            // 4th Biome Iconic Landmark: CloudPeak Firewatch-style Wooden Lookout Tower at (12, -118)
+            Vector3 towerPos = new Vector3(12f, SampleHeight(12f, -118f), -118f);
+            var towerRoot = new GameObject("CloudPeakLookoutTower").transform;
+            towerRoot.SetParent(_worldRoot.transform, false);
+            towerRoot.position = towerPos;
+            var timberMat = CozyVisuals.GetPbrMat("cabin.oak", new Color(0.68f, 0.52f, 0.36f), 0.24f, 0f, 0.8f);
+            var cabinWallMat = CozyVisuals.GetMat("tower_wall", new Color(0.92f, 0.88f, 0.78f), 0.18f);
+            var beaconGlow = CozyVisuals.GetMat("tower_beacon", new Color(1f, 0.88f, 0.48f), 0.3f, 0f, new Color(1f, 0.82f, 0.35f), 2.8f);
+
+            CozyVisuals.CreatePart(PrimitiveType.Cube, "LegFL", towerRoot, new Vector3(-2.1f, 3.4f, 2.1f), new Vector3(0.36f, 6.8f, 0.36f), timberMat);
+            CozyVisuals.CreatePart(PrimitiveType.Cube, "LegFR", towerRoot, new Vector3(2.1f, 3.4f, 2.1f), new Vector3(0.36f, 6.8f, 0.36f), timberMat);
+            CozyVisuals.CreatePart(PrimitiveType.Cube, "LegRL", towerRoot, new Vector3(-2.1f, 3.4f, -2.1f), new Vector3(0.36f, 6.8f, 0.36f), timberMat);
+            CozyVisuals.CreatePart(PrimitiveType.Cube, "LegRR", towerRoot, new Vector3(2.1f, 3.4f, -2.1f), new Vector3(0.36f, 6.8f, 0.36f), timberMat);
+            CozyVisuals.CreatePart(PrimitiveType.Cube, "Deck", towerRoot, new Vector3(0f, 6.8f, 0f), new Vector3(5.6f, 0.28f, 5.6f), timberMat);
+            CozyVisuals.CreatePart(PrimitiveType.Cube, "CabinRoom", towerRoot, new Vector3(0f, 8.2f, 0f), new Vector3(3.8f, 2.5f, 3.8f), cabinWallMat);
+            CozyVisuals.CreateCustomMesh("TowerRoof", CozyVisuals.GetConeMesh(), towerRoot, new Vector3(0f, 9.45f, 0f), new Vector3(5.4f, 2.2f, 5.4f), roofMat);
+            CozyVisuals.CreatePart(PrimitiveType.Sphere, "BeaconLight", towerRoot, new Vector3(0f, 11.75f, 0f), Vector3.one * 0.65f, beaconGlow);
+            CozyVisuals.AttachDistanceLOD(towerRoot.gameObject, 0.015f);
+
+            // 4 Discoverable Scenic Overlook Viewpoints across all 4 biomes
+            ScenicOverlookInteractable.Spawn("camp_valley", "晨霧營地觀景台", "陽光灑落整片綠谷！", new Vector3(-4.5f, SampleHeight(-4.5f, 9.5f), 9.5f), 20f, _worldRoot.transform);
+            ScenicOverlookInteractable.Spawn("emerald_pier", "翠湖木棧道觀景點", "湖面波光粼粼、微風輕拂！", new Vector3(31.5f, SampleHeight(31.5f, 28.2f), 28.2f), 65f, _worldRoot.transform);
+            ScenicOverlookInteractable.Spawn("amber_windmill", "琥珀風車高地", "旋轉風車與遼闊林海盡收眼底！", new Vector3(-52f, SampleHeight(-52f, 44f), 44f), 130f, _worldRoot.transform);
+            ScenicOverlookInteractable.Spawn("cloud_peak", "雲端氣象觀測塔", "登頂俯瞰整座山谷盆地！", new Vector3(12f, SampleHeight(12f, -110f), -110f), 0f, _worldRoot.transform);
         }
 
         private void PopulateNatureAndResources()

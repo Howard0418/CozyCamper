@@ -144,6 +144,24 @@ namespace CozyCamper
                     gm.Inventory.Add(ItemId.Scrap, 6);
                 }
             });
+
+            Quests.Add(new QuestDefinition
+            {
+                Id = "scenic_overlooks",
+                Title = "📸 收集絕景觀景明信片",
+                ObjectiveHint = "探索四大生態區，找到發光望遠鏡按 [F] 打卡 3 處絕景觀景點",
+                TargetCount = 3,
+                RewardDesc = "全資源×8・雲端旅居攝影師",
+                GrantReward = gm =>
+                {
+                    gm.Inventory.Add(ItemId.Wood, 8);
+                    gm.Inventory.Add(ItemId.Stone, 8);
+                    gm.Inventory.Add(ItemId.Berry, 8);
+                    gm.Inventory.Add(ItemId.Fiber, 8);
+                    gm.Inventory.Add(ItemId.Quartz, 8);
+                    gm.Inventory.Add(ItemId.Scrap, 8);
+                }
+            });
         }
 
         public void Reset()
@@ -177,6 +195,7 @@ namespace CozyCamper
             if (region == RegionId.EmeraldLake) SetProgress("unlock_lake", 1, gm);
             else if (region == RegionId.AmberRidge) SetProgress("unlock_ridge", 1, gm);
         }
+        public void NotifyOverlookDiscovered(int totalDiscovered, CozyGameManager gm) => SetProgress("scenic_overlooks", totalDiscovered, gm);
 
         private void AddProgress(string id, int delta, CozyGameManager gm)
         {
