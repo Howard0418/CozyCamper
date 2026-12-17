@@ -353,9 +353,17 @@ namespace CozyCamper
             terrainGo.transform.SetParent(_worldRoot.transform, false);
             terrainGo.AddComponent<MeshFilter>().sharedMesh = mesh;
             var mr = terrainGo.AddComponent<MeshRenderer>();
-            var mat = CozyVisuals.GetMat("meadow_terrain", Color.white, 0.08f, 0f);
+            var mat = CozyVisuals.GetMat("meadow_terrain", Color.white, 0.14f, 0f);
             if (mat.HasProperty("_BaseMap")) mat.SetTexture("_BaseMap", tex);
             if (mat.HasProperty("_MainTex")) mat.SetTexture("_MainTex", tex);
+            var terrainNormal = Resources.Load<Texture2D>("Realistic/Textures/grass_normal");
+            if (terrainNormal != null && mat.HasProperty("_BumpMap"))
+            {
+                mat.SetTexture("_BumpMap", terrainNormal);
+                mat.SetTextureScale("_BumpMap", new Vector2(36f, 36f));
+                if (mat.HasProperty("_BumpScale")) mat.SetFloat("_BumpScale", 0.65f);
+                mat.EnableKeyword("_NORMALMAP");
+            }
             mr.sharedMaterial = mat;
             mr.receiveShadows = true;
             mr.shadowCastingMode = ShadowCastingMode.Off;
@@ -422,7 +430,7 @@ namespace CozyCamper
             pierRoot.SetParent(_worldRoot.transform, false);
             pierRoot.position = new Vector3(29.5f, 0.05f, 27.5f);
             pierRoot.LookAt(new Vector3(42f, 0.05f, 32f));
-            var plankMat = CozyVisuals.GetMat("pier_wood", new Color(0.68f, 0.48f, 0.28f), 0.18f);
+            var plankMat = CozyVisuals.GetPbrMat("cabin.oak", new Color(0.90f, 0.78f, 0.64f), 0.24f, 0f, 0.8f);
             var postMat = CozyVisuals.GetMat("pier_post", new Color(0.45f, 0.30f, 0.18f), 0.15f);
             for (int i = 0; i < 8; i++)
             {

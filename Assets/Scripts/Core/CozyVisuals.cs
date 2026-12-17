@@ -76,6 +76,36 @@ namespace CozyCamper
             return mat;
         }
 
+        public static Material GetPbrMat(string catalogKey, Color tintColor, float fallbackSmoothness = 0.25f, float fallbackMetallic = 0f, float bumpScale = 0.85f)
+        {
+            string cacheKey = $"pbr_{catalogKey}_{Mathf.RoundToInt(tintColor.r * 255)}_{Mathf.RoundToInt(tintColor.g * 255)}_{Mathf.RoundToInt(tintColor.b * 255)}";
+            if (MatCache.TryGetValue(cacheKey, out var cached) && cached != null) return cached;
+
+            var mat = GetMat(cacheKey, tintColor, fallbackSmoothness, fallbackMetallic);
+            if (CozyAssetCatalog.TryGetPbrMaterialEntry(catalogKey, out var entry))
+            {
+                Texture2D albedo = !string.IsNullOrEmpty(entry.albedoPath) ? Resources.Load<Texture2D>(entry.albedoPath) : null;
+                Texture2D normal = !string.IsNullOrEmpty(entry.normalPath) ? Resources.Load<Texture2D>(entry.normalPath) : null;
+                Vector2 tile = new Vector2(entry.tiling, entry.tiling);
+
+                if (albedo != null && mat.HasProperty("_BaseMap"))
+                {
+                    mat.SetTexture("_BaseMap", albedo);
+                    mat.SetTextureScale("_BaseMap", tile);
+                }
+                if (normal != null && mat.HasProperty("_BumpMap"))
+                {
+                    mat.SetTexture("_BumpMap", normal);
+                    mat.SetTextureScale("_BumpMap", tile);
+                    if (mat.HasProperty("_BumpScale")) mat.SetFloat("_BumpScale", bumpScale);
+                    mat.EnableKeyword("_NORMALMAP");
+                }
+                if (mat.HasProperty("_Smoothness")) mat.SetFloat("_Smoothness", entry.smoothness);
+                if (mat.HasProperty("_Metallic")) mat.SetFloat("_Metallic", entry.metallic);
+            }
+            return mat;
+        }
+
         public static Material GetGlassMat(string key, Color color, float smoothness = 0.92f)
         {
             if (MatCache.TryGetValue(key, out var cached) && cached != null) return cached;

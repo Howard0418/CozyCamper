@@ -44,6 +44,7 @@ namespace CozyCamper
         private Volume _postVolume;
         private Bloom _bloom;
         private ColorAdjustments _colorAdjust;
+        private WhiteBalance _whiteBalance;
         private Vignette _vignette;
         private float _dayTimer;
         private float _weatherTimer;
@@ -95,14 +96,18 @@ namespace CozyCamper
             _bloom.tint.Override(new Color(1f, 0.96f, 0.86f));
 
             _colorAdjust = profile.Add<ColorAdjustments>(true);
-            _colorAdjust.postExposure.Override(0.18f);
-            _colorAdjust.contrast.Override(12f);
-            _colorAdjust.saturation.Override(16f);
-            _colorAdjust.colorFilter.Override(new Color(1f, 0.985f, 0.94f));
+            _colorAdjust.postExposure.Override(0.14f);
+            _colorAdjust.contrast.Override(14f);
+            _colorAdjust.saturation.Override(8f);
+            _colorAdjust.colorFilter.Override(new Color(1f, 0.99f, 0.96f));
+
+            _whiteBalance = profile.Add<WhiteBalance>(true);
+            _whiteBalance.temperature.Override(6f);
+            _whiteBalance.tint.Override(2f);
 
             _vignette = profile.Add<Vignette>(true);
-            _vignette.intensity.Override(0.16f);
-            _vignette.smoothness.Override(0.45f);
+            _vignette.intensity.Override(0.18f);
+            _vignette.smoothness.Override(0.48f);
         }
 
         private void BuildRainParticleSystem()
@@ -249,9 +254,8 @@ namespace CozyCamper
 
             RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Trilight;
             RenderSettings.fog = true;
-            RenderSettings.fogMode = FogMode.Linear;
-            RenderSettings.fogStartDistance = CurrentWeather == WeatherType.LightRain ? 48f : 68f;
-            RenderSettings.fogEndDistance = CurrentWeather == WeatherType.LightRain ? 175f : 215f;
+            RenderSettings.fogMode = FogMode.ExponentialSquared;
+            RenderSettings.fogDensity = CurrentWeather == WeatherType.LightRain ? 0.0085f : (CurrentWeather == WeatherType.Cloudy ? 0.0055f : 0.0038f);
 
             float weatherLightScale = CurrentWeather == WeatherType.Sunny ? 1f : (CurrentWeather == WeatherType.Cloudy ? 0.78f : 0.62f);
 
@@ -271,7 +275,7 @@ namespace CozyCamper
                 Color cloudCol = CurrentWeather == WeatherType.Sunny ? new Color(0.99f, 0.98f, 0.95f) : new Color(0.76f, 0.80f, 0.84f);
                 _world?.UpdateSkyTheme(horizon, midSky, zenith, cloudCol, new Vector3(115f, 95f, 110f), false);
                 _van?.SetAutoHeadlights(CurrentWeather == WeatherType.LightRain);
-                UpdatePostProcessTheme(0.20f * weatherLightScale, 11f, 16f, new Color(1f, 0.985f, 0.94f), 0.34f);
+                UpdatePostProcessTheme(0.14f * weatherLightScale, 13f, 8f, new Color(1f, 0.99f, 0.96f), 0.28f, CurrentWeather == WeatherType.Sunny ? 6f : -4f);
             }
             else if (CurrentPreset == TimeOfDayPreset.GoldenSunset)
             {
@@ -288,7 +292,7 @@ namespace CozyCamper
                 _sunLight.transform.rotation = Quaternion.Euler(16f, -68f, 0f);
                 _world?.UpdateSkyTheme(horizon, midSky, zenith, new Color(1f, 0.80f, 0.66f), new Vector3(150f, 38f, 75f), false);
                 _van?.SetAutoHeadlights(true);
-                UpdatePostProcessTheme(0.14f, 14f, 20f, new Color(1f, 0.94f, 0.84f), 0.46f);
+                UpdatePostProcessTheme(0.10f, 15f, 12f, new Color(1f, 0.95f, 0.88f), 0.38f, 22f);
             }
             else
             {
@@ -305,7 +309,7 @@ namespace CozyCamper
                 _sunLight.transform.rotation = Quaternion.Euler(48f, 35f, 0f);
                 _world?.UpdateSkyTheme(horizon, midSky, zenith, new Color(0.22f, 0.26f, 0.38f), Vector3.zero, CurrentWeather == WeatherType.Sunny);
                 _van?.SetAutoHeadlights(true);
-                UpdatePostProcessTheme(0.05f, 10f, 10f, new Color(0.90f, 0.94f, 1f), 0.52f);
+                UpdatePostProcessTheme(0.04f, 12f, 6f, new Color(0.92f, 0.95f, 1f), 0.44f, -16f);
             }
 
             if (_rainParticles != null)
@@ -321,7 +325,7 @@ namespace CozyCamper
             }
         }
 
-        private void UpdatePostProcessTheme(float exposure, float contrast, float saturation, Color filter, float bloomIntensity)
+        private void UpdatePostProcessTheme(float exposure, float contrast, float saturation, Color filter, float bloomIntensity, float temperature)
         {
             if (_colorAdjust != null)
             {
@@ -329,6 +333,10 @@ namespace CozyCamper
                 _colorAdjust.contrast.Override(contrast);
                 _colorAdjust.saturation.Override(saturation);
                 _colorAdjust.colorFilter.Override(filter);
+            }
+            if (_whiteBalance != null)
+            {
+                _whiteBalance.temperature.Override(temperature);
             }
             if (_bloom != null)
             {

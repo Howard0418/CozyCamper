@@ -198,10 +198,10 @@ namespace CozyCamper
             _interiorCutawayShell = new GameObject("InteriorCutawayShell");
             _interiorCutawayShell.transform.SetParent(_suspensionPivot, false);
 
-            var oakFloor = CozyVisuals.GetMat("int_oak_floor", new Color(0.78f, 0.58f, 0.36f), 0.28f);
-            var plankDark = CozyVisuals.GetMat("int_plank_dark", new Color(0.68f, 0.48f, 0.28f), 0.25f);
+            var oakFloor = CozyVisuals.GetPbrMat("cabin.oak", new Color(0.98f, 0.92f, 0.84f), 0.34f, 0f, 0.75f);
+            var plankDark = CozyVisuals.GetPbrMat("cabin.oak", new Color(0.76f, 0.64f, 0.50f), 0.28f, 0f, 0.75f);
             var creamWall = CozyVisuals.GetMat("int_cream_wall", new Color(0.95f, 0.92f, 0.84f), 0.18f);
-            var woodTrim = CozyVisuals.GetMat("int_wood_trim", new Color(0.55f, 0.38f, 0.22f), 0.22f);
+            var woodTrim = CozyVisuals.GetPbrMat("cabin.oak", new Color(0.70f, 0.56f, 0.42f), 0.26f, 0f, 0.75f);
             var chassisMat = CozyVisuals.GetMat("int_chassis", new Color(0.24f, 0.28f, 0.32f), 0.35f, 0.4f);
             var cabFrontMat = CozyVisuals.GetMat("int_cab_front", new Color(0.86f, 0.88f, 0.84f), 0.45f);
             var seatMat = CozyVisuals.GetMat("int_seat", new Color(0.46f, 0.34f, 0.24f), 0.2f);
@@ -318,7 +318,7 @@ namespace CozyCamper
             _cockpitDrivingRig = new GameObject("CockpitDrivingRig");
             _cockpitDrivingRig.transform.SetParent(_suspensionPivot, false);
 
-            var woodDash = CozyVisuals.GetMat("int_wood_trim", new Color(0.55f, 0.38f, 0.22f), 0.22f);
+            var woodDash = CozyVisuals.GetPbrMat("cabin.oak", new Color(0.72f, 0.58f, 0.44f), 0.28f, 0f, 0.75f);
             var darkTrim = CozyVisuals.GetMat("int_chassis", new Color(0.24f, 0.28f, 0.32f), 0.35f, 0.4f);
             var gaugeGlow = CozyVisuals.GetMat("cockpit_gauge", new Color(0.35f, 0.90f, 0.65f), 0.3f, 0f, new Color(0.25f, 0.85f, 0.55f), 1.6f);
             var hoodMat = CozyVisuals.GetMat("int_cab_front", new Color(0.86f, 0.88f, 0.84f), 0.45f);

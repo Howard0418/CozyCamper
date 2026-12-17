@@ -8,6 +8,15 @@
 
 ## 任務執行紀錄
 
+### M1 — 寫實 URP 光影與 PBR 材質基準（2026-12-17）
+- **狀態**：✅ 完成並已驗證
+- **已完成項目**：
+  1. 從 **Poly Haven（CC0）** 下載 5 組 1K 寫實 PBR 貼圖（共 10 張 Albedo + OpenGL Normal Map：`grass`、`dirt`、`rock`、`oak`、`asphalt`）至 `Assets/Resources/Realistic/Textures/`。
+  2. 新增 `Assets/Editor/PbrTextureImporter.cs`：自動將 `*_normal.*` 設為 `TextureImporterType.NormalMap`、啟用 Trilinear 與 8× 非等向過濾（Anisotropic Filtering）。
+  3. 強化 `Assets/Settings/Cozy_URPAsset.asset`：開啟 **Soft Shadows**、升級為 **3 段陰影級聯（130m 陰影距離）** 與 **Depth Texture**。
+  4. 升級 `DayNightWeatherController.cs`：加入物理色溫白平衡（`WhiteBalance`：晨光／日落／星夜）與指數距離大氣霧（`FogMode.ExponentialSquared`），微調 ACES／Bloom／Contrast 成為寫實自然基調。
+  5. 升級 `CozyVisuals.GetPbrMat()`、`WorldBuilder.cs` 與 `CamperVanController.cs`：將寫實 PBR 法線與原木紋理套用至地形、湖畔木碼頭、露營車內橡木地板／層架與第一人稱木質儀表台。
+
 ### M0 — 寫實改造版本安全網與專案整備（2026-12-17）
 - **狀態**：✅ 完成並已驗證
 - **已完成項目**：
