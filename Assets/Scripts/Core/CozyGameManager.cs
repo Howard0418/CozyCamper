@@ -104,6 +104,7 @@ namespace CozyCamper
             if (!TryLoadGame())
             {
                 Inventory.ResetToStarter();
+                RoofBuilder.PlaceStarterCabinLayout();
                 ApplyTimeOfDay(TimeOfDayPreset.MorningSun);
                 ShowToast("歡迎來到《陽光旅居》！WASD 開車，E 下車採集，I 背包，B 露營車內裝潢！", new Color(0.24f, 0.65f, 0.35f));
             }
@@ -181,6 +182,7 @@ namespace CozyCamper
             CozyBuffTimer = 0f;
             HarvestBuffTimer = 0f;
             RoofBuilder.ClearAllPlaced();
+            RoofBuilder.PlaceStarterCabinLayout();
             Van.SetSavedState(Vector3.zero, 15f, 100f);
             TimePreset = TimeOfDayPreset.MorningSun;
             ApplyTimeOfDay(TimePreset);

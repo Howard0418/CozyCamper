@@ -218,18 +218,26 @@ namespace CozyCamper
 
             if (col.g > col.r * 1.08f && col.g > col.b * 1.08f)
             {
-                // Foliage / pine / moss
+                // Foliage / pine / moss — tone down cartoon neon greens into realistic Pacific-Northwest forest hues
+                Color.RGBToHSV(col, out float h, out float s, out float v);
+                // Shift minty cyan-greens toward authentic spruce/olive green and tame saturation
+                h = Mathf.Lerp(h, 0.29f, 0.45f);
+                s = Mathf.Min(s, 0.46f);
+                v = Mathf.Clamp(v * 0.72f, 0.16f, 0.48f);
+                col = Color.HSVToRGB(h, s, v);
+
                 normalPath = "Realistic/Textures/grass_normal";
-                bump = 0.35f;
-                smooth = 0.16f;
-                tile = 3.0f;
+                bump = 0.48f;
+                smooth = 0.14f;
+                tile = 3.2f;
             }
             else if (col.r > col.g && col.g > col.b && sat > 0.18f && maxC < 0.85f)
             {
-                // Warm wood / bark / furniture timber
+                // Warm wood / bark / furniture timber — richer natural timber tone
+                col = Color.Lerp(col, new Color(0.42f, 0.28f, 0.17f), 0.25f);
                 normalPath = "Realistic/Textures/oak_normal";
-                bump = 0.48f;
-                smooth = 0.32f;
+                bump = 0.52f;
+                smooth = 0.28f;
                 tile = 2.2f;
             }
             else if (sat < 0.12f && maxC > 0.68f)

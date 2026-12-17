@@ -36,6 +36,7 @@ namespace CozyCamper
 
         private GameObject _craftPanel;
         private GameObject _questPanel;
+        private GameObject _questTrackerRoot;
         private Text _questTrackerText;
         private Text _questJournalHeader;
         private readonly List<Text> _questRowTexts = new List<Text>();
@@ -82,12 +83,12 @@ namespace CozyCamper
             var compBg = CreatePanel("CompassBar", canvasGo.transform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -24f), new Vector2(670f, 44f), creamBg);
             _compassText = CreateText("CompTxt", compBg.transform, "🧭 北  |  🔥營地  |  💧湖畔  |  🌀風車  |  🔭觀測塔", 14, TextAnchor.MiddleCenter, darkInk, Vector2.zero, Vector2.zero, new Vector2(0.5f, 0.5f), true);
 
-            // Top-Right: Resources + Compact Active Quest Tracker Card
-            var tr = CreatePanel("TopRight", canvasGo.transform, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-26f, -24f), new Vector2(380f, 62f), creamBg);
-            _resourceText = CreateText("ResTxt", tr.transform, "🌲 木材 6   |   🪨 石材 4   |   🍓 漿果 3", 21, TextAnchor.MiddleCenter, darkInk, Vector2.zero, Vector2.zero, new Vector2(0.5f, 0.5f), true);
+            // Top-Right: All 6 Resources (2 compact lines) + Compact Active Quest Tracker Card
+            var tr = CreatePanel("TopRight", canvasGo.transform, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-26f, -24f), new Vector2(380f, 76f), creamBg);
+            _resourceText = CreateText("ResTxt", tr.transform, "🌲 木 6  |  🪨 石 4  |  🍓 果 3\n🌾 纖 0  |  💎 晶 0  |  🔩 金 0", 16, TextAnchor.MiddleCenter, darkInk, Vector2.zero, Vector2.zero, new Vector2(0.5f, 0.5f), true);
 
-            var qt = CreatePanel("QuestTracker", canvasGo.transform, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-26f, -96f), new Vector2(380f, 88f), creamBg);
-            _questTrackerText = CreateText("QuestTrackTxt", qt.transform, "📋 旅居任務 (0/7)   [按 J 查看手帳]\n🌿 初次採集旅居物資 (0/3)", 14, TextAnchor.MiddleLeft, darkInk, new Vector2(14f, 0f), new Vector2(352f, 76f), new Vector2(0f, 0.5f));
+            _questTrackerRoot = CreatePanel("QuestTracker", canvasGo.transform, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-26f, -108f), new Vector2(380f, 88f), creamBg);
+            _questTrackerText = CreateText("QuestTrackTxt", _questTrackerRoot.transform, "📋 旅居任務 (0/8)   [按 J 查看手帳]\n🌿 初次採集旅居物資 (0/3)", 14, TextAnchor.MiddleLeft, darkInk, new Vector2(14f, 0f), new Vector2(352f, 76f), new Vector2(0f, 0.5f));
 
             // Center Interaction Prompt Pill
             _promptBox = CreatePanel("PromptBox", canvasGo.transform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 138f), new Vector2(460f, 46f), creamBg);
@@ -426,9 +427,13 @@ namespace CozyCamper
                 }
 
                 string buffTag = "";
-                if (gm.CozyBuffTimer > 0f) buffTag += $" | 🍲{Mathf.CeilToInt(gm.CozyBuffTimer)}s";
-                if (gm.HarvestBuffTimer > 0f) buffTag += $" | 🍵{Mathf.CeilToInt(gm.HarvestBuffTimer)}s";
-                _resourceText.text = $"🌲 木 {gm.Wood}  |  🪨 石 {gm.Stone}  |  🍓 果 {gm.Berries}{buffTag}";
+                if (gm.CozyBuffTimer > 0f) buffTag += $" 🍲{Mathf.CeilToInt(gm.CozyBuffTimer)}s";
+                if (gm.HarvestBuffTimer > 0f) buffTag += $" 🍵{Mathf.CeilToInt(gm.HarvestBuffTimer)}s";
+                int fiber = gm.Inventory.GetCount(ItemId.Fiber);
+                int quartz = gm.Inventory.GetCount(ItemId.Quartz);
+                int scrap = gm.Inventory.GetCount(ItemId.Scrap);
+                _resourceText.text = $"🌲 木 {gm.Wood}  |  🪨 石 {gm.Stone}  |  🍓 果 {gm.Berries}{buffTag}\n" +
+                                     $"🌾 纖 {fiber}  |  💎 晶 {quartz}  |  🔩 金 {scrap}";
 
                 if (_inventoryPanel != null && _inventoryPanel.activeSelf) RefreshInventoryUI(gm.Inventory);
                 if (_customPanel != null && _customPanel.activeSelf) RefreshCustomizationUI(gm.Customization);
@@ -452,9 +457,10 @@ namespace CozyCamper
             _promptBox.SetActive(!string.IsNullOrEmpty(prompt));
             if (!string.IsNullOrEmpty(prompt)) _promptText.text = prompt;
 
-            // Roof build hotbar visibility & highlight
+            // Roof build hotbar visibility & highlight (auto-hide quest tracker during interior decorating for clean view)
             bool inBuild = gm.Mode == PlayMode.RoofBuilding;
             if (_buildBarRoot.activeSelf != inBuild) _buildBarRoot.SetActive(inBuild);
+            if (_questTrackerRoot != null && _questTrackerRoot.activeSelf == inBuild) _questTrackerRoot.SetActive(!inBuild);
             if (inBuild)
             {
                 if (_buildHelpText != null)

@@ -267,8 +267,18 @@ namespace CozyCamper
             CozyVisuals.CreatePart(PrimitiveType.Cube, "FrontDividerTop", _interiorCutawayShell.transform, new Vector3(0f, 1.80f, 1.26f), new Vector3(2.36f, 0.09f, 0.12f), woodTrim);
             CozyVisuals.CreatePart(PrimitiveType.Cube, "RearSill", _interiorCutawayShell.transform, new Vector3(0f, 0.72f, -1.96f), new Vector3(2.36f, 0.28f, 0.08f), woodTrim);
 
-            // Front driver cab nose + dashboard + steering wheel + 2 cozy driver seats
-            CozyVisuals.CreatePart(PrimitiveType.Cube, "DriverHood", _interiorCutawayShell.transform, new Vector3(0f, 0.78f, 1.92f), new Vector3(2.22f, 0.56f, 1.25f), cabFrontMat);
+            // Sculpted camper van front cab (paint-synced hood, bumper, grille, sloped windshield, wipers & side mirrors)
+            var cabPaintMat = new Material(cabFrontMat) { name = "CutawayCabPaint" };
+            _bodyPaintMats.Add(cabPaintMat);
+            CozyVisuals.CreatePart(PrimitiveType.Cube, "DriverHood", _interiorCutawayShell.transform, new Vector3(0f, 0.78f, 1.92f), new Vector3(2.22f, 0.56f, 1.22f), cabPaintMat);
+            CozyVisuals.CreatePart(PrimitiveType.Cube, "FrontBumper", _interiorCutawayShell.transform, new Vector3(0f, 0.50f, 2.55f), new Vector3(2.28f, 0.22f, 0.16f), chassisMat);
+            CozyVisuals.CreatePart(PrimitiveType.Cube, "FrontGrille", _interiorCutawayShell.transform, new Vector3(0f, 0.80f, 2.53f), new Vector3(1.18f, 0.28f, 0.06f), chassisMat);
+            CozyVisuals.CreatePart(PrimitiveType.Cube, "CutWindshield", _interiorCutawayShell.transform, new Vector3(0f, 1.44f, 2.02f), new Vector3(2.04f, 0.72f, 0.04f), glassMat, new Vector3(-22f, 0f, 0f));
+            CozyVisuals.CreatePart(PrimitiveType.Cube, "CutPillarL", _interiorCutawayShell.transform, new Vector3(-1.05f, 1.44f, 2.00f), new Vector3(0.08f, 0.76f, 0.08f), cabPaintMat, new Vector3(-22f, 0f, 0f));
+            CozyVisuals.CreatePart(PrimitiveType.Cube, "CutPillarR", _interiorCutawayShell.transform, new Vector3(1.05f, 1.44f, 2.00f), new Vector3(0.08f, 0.76f, 0.08f), cabPaintMat, new Vector3(-22f, 0f, 0f));
+            CozyVisuals.CreatePart(PrimitiveType.Cube, "CutVisorTop", _interiorCutawayShell.transform, new Vector3(0f, 1.78f, 1.88f), new Vector3(2.18f, 0.08f, 0.14f), cabPaintMat);
+            CozyVisuals.CreatePart(PrimitiveType.Cube, "MirrorL", _interiorCutawayShell.transform, new Vector3(-1.24f, 1.24f, 1.92f), new Vector3(0.18f, 0.24f, 0.08f), chassisMat);
+            CozyVisuals.CreatePart(PrimitiveType.Cube, "MirrorR", _interiorCutawayShell.transform, new Vector3(1.24f, 1.24f, 1.92f), new Vector3(0.18f, 0.24f, 0.08f), chassisMat);
             CozyVisuals.CreatePart(PrimitiveType.Cube, "Dashboard", _interiorCutawayShell.transform, new Vector3(0f, 1.12f, 1.95f), new Vector3(2.08f, 0.24f, 0.36f), woodTrim);
             CozyVisuals.CreatePart(PrimitiveType.Cylinder, "SteeringWheel", _interiorCutawayShell.transform, new Vector3(-0.55f, 1.24f, 1.74f), new Vector3(0.32f, 0.03f, 0.32f), chassisMat, new Vector3(68f, 0f, 0f));
             CozyVisuals.CreatePart(PrimitiveType.Cube, "SeatL", _interiorCutawayShell.transform, new Vector3(-0.55f, 0.92f, 1.52f), new Vector3(0.55f, 0.65f, 0.52f), seatMat);

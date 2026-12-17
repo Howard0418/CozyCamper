@@ -272,6 +272,13 @@ namespace CozyCamper
             RecalculateBonuses();
         }
 
+        public void PlaceStarterCabinLayout()
+        {
+            if (_placed.Count > 0) return;
+            PlaceModuleInternal(0, 0, RoofModuleType.CozyBed, 0);
+            PlaceModuleInternal(1, 1, RoofModuleType.CozyRug, 0);
+        }
+
         public List<SavedRoofModule> ExportSavedModules()
         {
             var list = new List<SavedRoofModule>();
@@ -388,15 +395,15 @@ namespace CozyCamper
             switch (type)
             {
                 case RoofModuleType.CozyBed:
-                    if (TryAttachCC0Furniture("Models/Furniture/bedSingle", parent, isGhost, 0.70f, 0.65f) != null) return;
+                    if (TryAttachCC0Furniture("Models/Furniture/bedSingle", parent, isGhost, 1.28f, 0.68f) != null) return;
                     break;
 
                 case RoofModuleType.CampKitchen:
-                    if (TryAttachCC0Furniture("Models/Furniture/kitchenStove", parent, isGhost, 0.68f, 0.78f) != null) return;
+                    if (TryAttachCC0Furniture("Models/Furniture/kitchenStove", parent, isGhost, 0.72f, 0.84f) != null) return;
                     break;
 
                 case RoofModuleType.DiningTable:
-                    if (TryAttachCC0Furniture("Models/Furniture/table", parent, isGhost, 0.68f, 0.62f) != null) return;
+                    if (TryAttachCC0Furniture("Models/Furniture/table", parent, isGhost, 0.74f, 0.66f) != null) return;
                     break;
 
                 case RoofModuleType.StorageCabinet:
