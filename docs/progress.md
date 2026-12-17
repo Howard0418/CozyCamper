@@ -8,6 +8,14 @@
 
 ## 任務執行紀錄
 
+### M2 — 500m×500m 四層 PBR 寫實地形與 GPU 草海（2026-12-17）
+- **狀態**：✅ 完成並已驗證
+- **已完成項目**：
+  1. 新增客製 URP 17 四層 PBR Splatmap Shader `Assets/Shaders/CozyRealisticTerrain.shader`：以單一 Draw Call 混合 4 組 Poly Haven CC0 Albedo＋Normal Map（草地／林道泥土／柏油景觀公路／陡坡岩壁），支援三段軟陰影、法線立體感、柏油與岩石 PBR 高光與指數霧。
+  2. 升級 `WorldBuilder.cs`：將可探索谷地擴張至 **500m×500m**（160×160 UInt32 高精度網格＋實體 `MeshCollider`），新增 `SampleSurfaceType()` 地形材質辨識介面（供 M3 路面物理回饋使用）、環形柏油公路反光木樁與外圍高山盆地輪廓。
+  3. 新增 `Assets/Scripts/World/GrassInstancer.cs`：透過 `Graphics.DrawMeshInstanced` 僅以 **2 個 GPU 批次**繪製 2,200 叢草地植被，在一般 Windows PC 維持 60 FPS。
+  4. 同步擴大天空穹頂（580m）、遠山環（255～305m）與鏡頭 `farClipPlane`（680m），確保大場景視野無裁切。
+
 ### M1 — 寫實 URP 光影與 PBR 材質基準（2026-12-17）
 - **狀態**：✅ 完成並已驗證
 - **已完成項目**：

@@ -3,9 +3,18 @@ using UnityEngine.Rendering;
 
 namespace CozyCamper
 {
+    public enum TerrainSurfaceType
+    {
+        Grass = 0,
+        Dirt = 1,
+        Asphalt = 2,
+        Rock = 3,
+        Water = 4
+    }
+
     public class WorldBuilder : MonoBehaviour
     {
-        public const float WorldRadius = 112f;
+        public const float WorldRadius = 215f;
         private GameObject _worldRoot;
         private Material _skyMat;
         private Texture2D _skyGradTex;
@@ -36,7 +45,25 @@ namespace CozyCamper
             float pondDist = Vector2.Distance(new Vector2(x, z), new Vector2(42f, 32f));
             float pondDip = pondDist < 18f ? -Mathf.SmoothStep(1f, 0f, pondDist / 18f) * 2.4f : 0f;
 
-            return h * centerFlat * Mathf.Lerp(0.3f, 1f, roadFlat) + pondDip;
+            // Gentle outer alpine valley rim beyond 135m for realistic 500m scenic bowl
+            float outerRise = distFromCenter > 135f ? Mathf.Pow((distFromCenter - 135f) / 48f, 1.8f) * 9.5f : 0f;
+
+            return h * centerFlat * Mathf.Lerp(0.28f, 1f, roadFlat) + pondDip + outerRise;
+        }
+
+        public static TerrainSurfaceType SampleSurfaceType(float x, float z)
+        {
+            float pondDist = Vector2.Distance(new Vector2(x, z), new Vector2(42f, 32f));
+            if (pondDist < 14.5f) return TerrainSurfaceType.Water;
+            if (pondDist < 19.5f) return TerrainSurfaceType.Dirt;
+
+            float r = Mathf.Sqrt(x * x + z * z);
+            if (Mathf.Abs(r - 36f) < 4.4f) return TerrainSurfaceType.Asphalt;
+            if (r < 11.2f) return TerrainSurfaceType.Dirt;
+
+            Vector3 n = SampleNormal(x, z);
+            if (n.y < 0.89f) return TerrainSurfaceType.Rock;
+            return TerrainSurfaceType.Grass;
         }
 
         public static Vector3 SampleNormal(float x, float z)
@@ -120,7 +147,7 @@ namespace CozyCamper
             var dome = GameObject.CreatePrimitive(PrimitiveType.Sphere);
             dome.name = "StylizedSkyDome";
             dome.transform.SetParent(_worldRoot.transform, false);
-            dome.transform.localScale = Vector3.one * 390f;
+            dome.transform.localScale = Vector3.one * 580f;
             Destroy(dome.GetComponent<Collider>());
 
             // Invert triangles so we see the inside of the sky sphere
@@ -238,9 +265,9 @@ namespace CozyCamper
             for (int i = 0; i < 30; i++)
             {
                 float a = i * Mathf.PI * 2f / 30f + Random.Range(-0.08f, 0.08f);
-                float r = Random.Range(138f, 168f);
-                float h = Random.Range(26f, 54f);
-                float w = Random.Range(38f, 64f);
+                float r = Random.Range(255f, 305f);
+                float h = Random.Range(42f, 82f);
+                float w = Random.Range(58f, 96f);
                 Vector3 pos = new Vector3(Mathf.Cos(a) * r, -4f, Mathf.Sin(a) * r);
                 Material mat = (i % 2 == 0) ? mtnNear : mtnFar;
                 CozyVisuals.CreateCustomMesh($"Mountain_{i}", cone, mtnRoot, pos, new Vector3(w, h, w), mat, new Vector3(0f, Random.Range(0f, 360f), 0f), false);
@@ -254,11 +281,15 @@ namespace CozyCamper
 
         private void BuildStylizedTerrain()
         {
-            const int res = 104;
-            const float size = 250f;
+            const int res = 160;
+            const float size = 500f;
             float half = size * 0.5f;
 
-            var mesh = new Mesh { name = "CozyMeadowTerrain" };
+            var mesh = new Mesh
+            {
+                name = "CozyRealisticValleyTerrain",
+                indexFormat = IndexFormat.UInt32
+            };
             var verts = new Vector3[(res + 1) * (res + 1)];
             var uvs = new Vector2[verts.Length];
             var tris = new int[res * res * 6];
@@ -293,21 +324,17 @@ namespace CozyCamper
             mesh.uv = uvs;
             mesh.triangles = tris;
             mesh.RecalculateNormals();
+            mesh.RecalculateTangents();
             mesh.RecalculateBounds();
 
-            // Rich Outbound-inspired sunlit meadow & warm sandy path texture (512x512)
+            // 512x512 RGBA Splatmap (R=Grass, G=Dirt/Shore, B=Asphalt Scenic Highway, A=Steep Rock)
             const int texSize = 512;
-            var tex = new Texture2D(texSize, texSize, TextureFormat.RGBA32, true)
+            var splatTex = new Texture2D(texSize, texSize, TextureFormat.RGBA32, true)
             {
                 wrapMode = TextureWrapMode.Clamp,
                 filterMode = FilterMode.Bilinear
             };
             var px = new Color[texSize * texSize];
-            Color lushGrass = new Color(0.36f, 0.64f, 0.30f);
-            Color warmGrass = new Color(0.56f, 0.76f, 0.34f);
-            Color shadeMoss = new Color(0.28f, 0.52f, 0.28f);
-            Color dirtRoad = new Color(0.82f, 0.71f, 0.52f);
-            Color shoreSand = new Color(0.88f, 0.80f, 0.60f);
 
             for (int y = 0; y < texSize; y++)
             {
@@ -317,56 +344,124 @@ namespace CozyCamper
                     float wz = (y / (float)(texSize - 1)) * size - half;
                     float r = Mathf.Sqrt(wx * wx + wz * wz);
 
-                    float n1 = Mathf.PerlinNoise(wx * 0.035f + 50f, wz * 0.035f + 50f);
-                    float n2 = Mathf.PerlinNoise(wx * 0.14f + 12f, wz * 0.14f + 12f);
-                    Color c = Color.Lerp(lushGrass, warmGrass, n1);
-                    c = Color.Lerp(c, shadeMoss, n2 * 0.25f);
+                    float wGrass = 1f;
+                    float wDirt = 0f;
+                    float wAsphalt = 0f;
+                    float wRock = 0f;
 
+                    // Scenic asphalt highway ring (r = 36m) with smooth gravel/dirt shoulders
                     float roadDist = Mathf.Abs(r - 36f);
-                    if (roadDist < 5.2f)
+                    if (roadDist < 6.4f)
                     {
-                        float blend = 1f - Mathf.SmoothStep(2.4f, 5.2f, roadDist);
-                        c = Color.Lerp(c, dirtRoad, blend * 0.9f);
+                        float asphaltBlend = 1f - Mathf.SmoothStep(3.1f, 4.4f, roadDist);
+                        float shoulderBlend = (1f - Mathf.SmoothStep(4.0f, 6.4f, roadDist)) * (1f - asphaltBlend);
+                        wAsphalt = asphaltBlend;
+                        wDirt = Mathf.Max(wDirt, shoulderBlend * 0.85f);
                     }
 
-                    if (r < 11.5f)
+                    // Campsite dirt clearing
+                    if (r < 12.0f)
                     {
-                        float blend = 1f - Mathf.SmoothStep(6.8f, 11.5f, r);
-                        c = Color.Lerp(c, dirtRoad, blend * 0.7f);
+                        float blend = 1f - Mathf.SmoothStep(6.8f, 12.0f, r);
+                        wDirt = Mathf.Max(wDirt, blend * 0.82f);
                     }
 
+                    // Lake sandy/earthy shoreline
                     float pondDist = Vector2.Distance(new Vector2(wx, wz), new Vector2(42f, 32f));
-                    if (pondDist < 19f)
+                    if (pondDist < 20f)
                     {
-                        float blend = 1f - Mathf.SmoothStep(12f, 19f, pondDist);
-                        c = Color.Lerp(c, shoreSand, blend * 0.92f);
+                        float blend = 1f - Mathf.SmoothStep(12.5f, 20f, pondDist);
+                        wDirt = Mathf.Max(wDirt, blend * 0.95f);
                     }
 
-                    c.a = 1f;
-                    px[y * texSize + x] = c;
+                    // Steep hillside & alpine rim rock exposure
+                    Vector3 n = SampleNormal(wx, wz);
+                    float slope = 1f - n.y;
+                    if (slope > 0.06f)
+                    {
+                        wRock = Mathf.SmoothStep(0.06f, 0.22f, slope);
+                    }
+
+                    float nonGrass = Mathf.Clamp01(wDirt + wAsphalt + wRock);
+                    wGrass = Mathf.Clamp01(1f - nonGrass);
+                    px[y * texSize + x] = new Color(wGrass, wDirt, wAsphalt, wRock);
                 }
             }
-            tex.SetPixels(px);
-            tex.Apply(true, false);
+            splatTex.SetPixels(px);
+            splatTex.Apply(true, false);
 
-            var terrainGo = new GameObject("MeadowTerrain");
+            var terrainGo = new GameObject("RealisticValleyTerrain");
             terrainGo.transform.SetParent(_worldRoot.transform, false);
             terrainGo.AddComponent<MeshFilter>().sharedMesh = mesh;
+            terrainGo.AddComponent<MeshCollider>().sharedMesh = mesh;
             var mr = terrainGo.AddComponent<MeshRenderer>();
-            var mat = CozyVisuals.GetMat("meadow_terrain", Color.white, 0.14f, 0f);
-            if (mat.HasProperty("_BaseMap")) mat.SetTexture("_BaseMap", tex);
-            if (mat.HasProperty("_MainTex")) mat.SetTexture("_MainTex", tex);
-            var terrainNormal = Resources.Load<Texture2D>("Realistic/Textures/grass_normal");
-            if (terrainNormal != null && mat.HasProperty("_BumpMap"))
+
+            Shader terrainShader = Shader.Find("CozyCamper/RealisticTerrainURP");
+            Material mat;
+            if (terrainShader != null)
             {
-                mat.SetTexture("_BumpMap", terrainNormal);
-                mat.SetTextureScale("_BumpMap", new Vector2(36f, 36f));
-                if (mat.HasProperty("_BumpScale")) mat.SetFloat("_BumpScale", 0.65f);
-                mat.EnableKeyword("_NORMALMAP");
+                mat = new Material(terrainShader) { name = "CozyRealisticTerrainMat" };
+                mat.SetTexture("_SplatMap", splatTex);
+                mat.SetFloat("_TileScale", 64f);
+                mat.SetFloat("_BumpStrength", 0.9f);
+                mat.SetFloat("_Smoothness", 0.18f);
+
+                BindTex(mat, "_GrassAlbedo", "Realistic/Textures/grass_albedo");
+                BindTex(mat, "_GrassNormal", "Realistic/Textures/grass_normal");
+                BindTex(mat, "_DirtAlbedo", "Realistic/Textures/dirt_albedo");
+                BindTex(mat, "_DirtNormal", "Realistic/Textures/dirt_normal");
+                BindTex(mat, "_AsphaltAlbedo", "Realistic/Textures/asphalt_albedo");
+                BindTex(mat, "_AsphaltNormal", "Realistic/Textures/asphalt_normal");
+                BindTex(mat, "_RockAlbedo", "Realistic/Textures/rock_albedo");
+                BindTex(mat, "_RockNormal", "Realistic/Textures/rock_normal");
             }
+            else
+            {
+                mat = CozyVisuals.GetPbrMat("terrain.grass", Color.white, 0.14f, 0f, 0.7f);
+            }
+
             mr.sharedMaterial = mat;
             mr.receiveShadows = true;
             mr.shadowCastingMode = ShadowCastingMode.Off;
+
+            // Scenic roadside wooden guardrail posts along the asphalt highway ring
+            BuildHighwayPosts();
+
+            // 2,200 GPU-instanced grass tufts rendered in 2 GPU batches
+            var instancer = terrainGo.AddComponent<GrassInstancer>();
+            instancer.Populate(2200, 175f);
+        }
+
+        private static void BindTex(Material mat, string prop, string resPath)
+        {
+            var t = Resources.Load<Texture2D>(resPath);
+            if (t != null && mat.HasProperty(prop)) mat.SetTexture(prop, t);
+        }
+
+        private void BuildHighwayPosts()
+        {
+            var postsRoot = new GameObject("ScenicHighwayPosts").transform;
+            postsRoot.SetParent(_worldRoot.transform, false);
+            var woodPost = CozyVisuals.GetPbrMat("cabin.oak", new Color(0.68f, 0.56f, 0.44f), 0.22f, 0f, 0.7f);
+            var reflectorMat = CozyVisuals.GetMat("hwy_reflector", new Color(1f, 0.78f, 0.22f), 0.5f, 0f, new Color(1f, 0.72f, 0.15f), 1.6f);
+
+            const int count = 28;
+            for (int i = 0; i < count; i++)
+            {
+                float a = i * Mathf.PI * 2f / count;
+                float r = 41.2f; // Outer shoulder of the 36m scenic ring
+                float x = Mathf.Cos(a) * r;
+                float z = Mathf.Sin(a) * r;
+                if (Vector2.Distance(new Vector2(x, z), new Vector2(42f, 32f)) < 18.5f) continue;
+
+                float y = SampleHeight(x, z);
+                var p = new GameObject($"MilePost_{i}").transform;
+                p.SetParent(postsRoot, false);
+                p.position = new Vector3(x, y, z);
+                p.rotation = Quaternion.Euler(0f, -a * Mathf.Rad2Deg, 0f);
+                CozyVisuals.CreatePart(PrimitiveType.Cube, "Post", p, new Vector3(0f, 0.48f, 0f), new Vector3(0.14f, 0.96f, 0.14f), woodPost);
+                CozyVisuals.CreatePart(PrimitiveType.Cube, "Reflector", p, new Vector3(-0.08f, 0.76f, 0f), new Vector3(0.03f, 0.14f, 0.10f), reflectorMat);
+            }
         }
 
         private void BuildPondAndPier()
@@ -570,10 +665,10 @@ namespace CozyCamper
             string[] flowerModels = { "Models/Nature/flower_yellowA", "Models/Nature/flower_purpleA", "Models/Nature/flower_redA", "Models/Nature/mushroom_redGroup" };
             string[] rockModels = { "Models/Nature/rock_largeA", "Models/Nature/rock_tallA", "Models/Nature/rock_smallA" };
 
-            // Authentic CC0 Stylized Low-Poly Pines & Sunlit Oaks
-            for (int i = 0; i < 120; i++)
+            // Authentic CC0 Stylized Low-Poly Pines & Sunlit Oaks across the 500m valley
+            for (int i = 0; i < 185; i++)
             {
-                Vector2 p2 = Random.insideUnitCircle * 104f;
+                Vector2 p2 = Random.insideUnitCircle * 175f;
                 float r = p2.magnitude;
                 if (r < 17f) continue;
                 if (Mathf.Abs(r - 36f) < 6.8f) continue;

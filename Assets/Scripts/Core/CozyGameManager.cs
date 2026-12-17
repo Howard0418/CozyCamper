@@ -69,7 +69,7 @@ namespace CozyCamper
             }
             _cam.clearFlags = CameraClearFlags.SolidColor;
             _cam.fieldOfView = 50f;
-            _cam.farClipPlane = 450f;
+            _cam.farClipPlane = 680f;
             CameraController = _cam.GetComponent<ThirdPersonCamera>();
             if (CameraController == null) CameraController = _cam.gameObject.AddComponent<ThirdPersonCamera>();
 
