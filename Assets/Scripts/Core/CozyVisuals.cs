@@ -274,6 +274,60 @@ namespace CozyCamper
             lod.RecalculateBounds();
         }
 
+        public static void FitModelToBounds(GameObject inst, Vector3 targetBottomCenterLocal, float maxXZ, float maxY)
+        {
+            if (inst == null) return;
+            var filters = inst.GetComponentsInChildren<MeshFilter>(true);
+            bool hasBounds = false;
+            Bounds localBounds = default;
+            Matrix4x4 rootInv = inst.transform.worldToLocalMatrix;
+            for (int i = 0; i < filters.Length; i++)
+            {
+                var mesh = filters[i].sharedMesh;
+                if (mesh == null) continue;
+                Matrix4x4 toRoot = rootInv * filters[i].transform.localToWorldMatrix;
+                Bounds mb = mesh.bounds;
+                Vector3 c = mb.center;
+                Vector3 e = mb.extents;
+                for (int sx = -1; sx <= 1; sx += 2)
+                for (int sy = -1; sy <= 1; sy += 2)
+                for (int sz = -1; sz <= 1; sz += 2)
+                {
+                    Vector3 pt = toRoot.MultiplyPoint3x4(c + new Vector3(e.x * sx, e.y * sy, e.z * sz));
+                    if (!hasBounds) { localBounds = new Bounds(pt, Vector3.zero); hasBounds = true; }
+                    else localBounds.Encapsulate(pt);
+                }
+            }
+            if (!hasBounds) return;
+            Vector3 size = localBounds.size;
+            float scale = Mathf.Min(maxXZ / Mathf.Max(0.01f, Mathf.Max(size.x, size.z)), maxY / Mathf.Max(0.01f, size.y));
+            inst.transform.localScale = Vector3.one * scale;
+            Vector3 bottomCenter = new Vector3(localBounds.center.x, localBounds.min.y, localBounds.center.z);
+            inst.transform.localPosition = targetBottomCenterLocal - (inst.transform.localRotation * (bottomCenter * scale));
+        }
+
+        public static Texture2D CreateSoftCircleTexture(int size = 32)
+        {
+            var tex = new Texture2D(size, size, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear };
+            var px = new Color[size * size];
+            float half = (size - 1) * 0.5f;
+            for (int y = 0; y < size; y++)
+            {
+                for (int x = 0; x < size; x++)
+                {
+                    float dx = (x - half) / half;
+                    float dy = (y - half) / half;
+                    float d = Mathf.Sqrt(dx * dx + dy * dy);
+                    float a = Mathf.Clamp01(1f - d);
+                    a *= a;
+                    px[y * size + x] = new Color(1f, 1f, 1f, a);
+                }
+            }
+            tex.SetPixels(px);
+            tex.Apply(false, false);
+            return tex;
+        }
+
         public static Material GetGhostMat(string key, Color color)
         {
             if (MatCache.TryGetValue(key, out var cached) && cached != null) return cached;

@@ -183,7 +183,10 @@ namespace CozyCamper
 
             var renderer = go.GetComponent<ParticleSystemRenderer>();
             renderer.renderMode = ParticleSystemRenderMode.Billboard;
-            _motesMat = CozyVisuals.GetMat("cozy_ambient_mote", new Color(1f, 0.95f, 0.72f), 0f, 0f, new Color(1f, 0.92f, 0.58f), 2.0f);
+            _motesMat = CozyVisuals.GetGhostMat("cozy_ambient_mote_soft", new Color(1f, 0.95f, 0.72f, 0.65f));
+            var softCircle = CozyVisuals.CreateSoftCircleTexture(32);
+            if (_motesMat.HasProperty("_BaseMap")) _motesMat.SetTexture("_BaseMap", softCircle);
+            if (_motesMat.HasProperty("_MainTex")) _motesMat.SetTexture("_MainTex", softCircle);
             renderer.sharedMaterial = _motesMat;
         }
 

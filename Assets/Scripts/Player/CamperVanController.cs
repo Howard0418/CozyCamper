@@ -237,11 +237,16 @@ namespace CozyCamper
             CozyVisuals.CreatePart(PrimitiveType.Cube, "LeftCurtainB", _interiorCutawayShell.transform, new Vector3(-1.13f, 1.48f, -1.28f), new Vector3(0.05f, 0.60f, 0.22f), curtainMat);
             CozyVisuals.CreatePart(PrimitiveType.Cube, "LeftTrim", _interiorCutawayShell.transform, new Vector3(-1.19f, 1.82f, -0.35f), new Vector3(0.12f, 0.08f, 3.28f), woodTrim);
 
-            // Overhead hanging wooden shelf & cozy CC0 lived-in cabin props on window sill & shelf
+            // Overhead hanging wooden shelf & realistically scaled CC0 lived-in cabin props!
             CozyVisuals.CreatePart(PrimitiveType.Cube, "FrontShelf", _interiorCutawayShell.transform, new Vector3(0f, 1.24f, 1.13f), new Vector3(1.80f, 0.05f, 0.22f), woodTrim);
-            CozyVisuals.InstantiateCC0Model("Models/Furniture/radio", "CabinRadioCC0", _interiorCutawayShell.transform, new Vector3(-0.55f, 1.27f, 1.13f), new Vector3(0f, 180f, 0f), Vector3.one * 0.55f);
-            CozyVisuals.InstantiateCC0Model("Models/Furniture/plantSmall1", "SillPlantCC0", _interiorCutawayShell.transform, new Vector3(-1.10f, 1.21f, 0.22f), new Vector3(0f, 45f, 0f), Vector3.one * 0.55f);
-            CozyVisuals.InstantiateCC0Model("Models/Furniture/toaster", "CabinToasterCC0", _interiorCutawayShell.transform, new Vector3(0.55f, 1.27f, 1.13f), new Vector3(0f, 180f, 0f), Vector3.one * 0.55f);
+            var radioGo = CozyVisuals.InstantiateCC0Model("Models/Furniture/radio", "CabinRadioCC0", _interiorCutawayShell.transform, Vector3.zero, new Vector3(0f, 180f, 0f), Vector3.one);
+            CozyVisuals.FitModelToBounds(radioGo, new Vector3(-0.55f, 1.265f, 1.13f), 0.26f, 0.16f);
+
+            var sillPlantGo = CozyVisuals.InstantiateCC0Model("Models/Furniture/plantSmall1", "SillPlantCC0", _interiorCutawayShell.transform, Vector3.zero, new Vector3(0f, 45f, 0f), Vector3.one);
+            CozyVisuals.FitModelToBounds(sillPlantGo, new Vector3(-1.10f, 1.215f, 0.22f), 0.16f, 0.22f);
+
+            var toasterGo = CozyVisuals.InstantiateCC0Model("Models/Furniture/toaster", "CabinToasterCC0", _interiorCutawayShell.transform, Vector3.zero, new Vector3(0f, 180f, 0f), Vector3.one);
+            CozyVisuals.FitModelToBounds(toasterGo, new Vector3(0.52f, 1.265f, 1.13f), 0.22f, 0.15f);
 
             // Cozy woven welcome mat at rear doorway
             var matSage = CozyVisuals.GetMat("int_welcome_mat", new Color(0.52f, 0.68f, 0.54f), 0.14f);
@@ -269,9 +274,21 @@ namespace CozyCamper
             CozyVisuals.CreatePart(PrimitiveType.Cube, "SeatL", _interiorCutawayShell.transform, new Vector3(-0.55f, 0.92f, 1.52f), new Vector3(0.55f, 0.65f, 0.52f), seatMat);
             CozyVisuals.CreatePart(PrimitiveType.Cube, "SeatR", _interiorCutawayShell.transform, new Vector3(0.55f, 0.92f, 1.52f), new Vector3(0.55f, 0.65f, 0.52f), seatMat);
 
-            // Two slim overhead wooden cabin rafters (keeps top-down view clear while framing first-person V view!)
-            CozyVisuals.CreatePart(PrimitiveType.Cube, "CeilingBeamF", _interiorCutawayShell.transform, new Vector3(0f, 1.84f, 0.45f), new Vector3(2.38f, 0.06f, 0.10f), woodTrim);
-            CozyVisuals.CreatePart(PrimitiveType.Cube, "CeilingBeamB", _interiorCutawayShell.transform, new Vector3(0f, 1.84f, -1.15f), new Vector3(2.38f, 0.06f, 0.10f), woodTrim);
+            // 4 Cutaway rubber wheels + alloy rims so the van stays grounded as a real vehicle while decorating!
+            var tireMat = CozyVisuals.GetMat("cutaway_tire", new Color(0.14f, 0.15f, 0.17f), 0.25f);
+            var rimMat = CozyVisuals.GetMat("cutaway_rim", new Color(0.82f, 0.84f, 0.86f), 0.72f, 0.65f);
+            Vector3[] wheelOffsets =
+            {
+                new Vector3(-1.12f, 0.34f, 1.52f),
+                new Vector3(1.12f, 0.34f, 1.52f),
+                new Vector3(-1.12f, 0.34f, -1.35f),
+                new Vector3(1.12f, 0.34f, -1.35f)
+            };
+            for (int w = 0; w < wheelOffsets.Length; w++)
+            {
+                CozyVisuals.CreatePart(PrimitiveType.Cylinder, $"CutWheel_{w}", _interiorCutawayShell.transform, wheelOffsets[w], new Vector3(0.66f, 0.16f, 0.66f), tireMat, new Vector3(0f, 0f, 90f));
+                CozyVisuals.CreatePart(PrimitiveType.Cylinder, $"CutRim_{w}", _interiorCutawayShell.transform, wheelOffsets[w], new Vector3(0.38f, 0.18f, 0.38f), rimMat, new Vector3(0f, 0f, 90f));
+            }
 
             // Warm interior work light while decorating
             var workLightGo = new GameObject("InteriorWorkLight");
