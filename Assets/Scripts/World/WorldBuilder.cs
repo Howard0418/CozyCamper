@@ -19,6 +19,7 @@ namespace CozyCamper
         private GameObject _skyDomeGo;
         private Material _skyMat;
         private Texture2D _skyGradTex;
+        private bool _usingPanoSkyTex;
         private GameObject _sunVisual;
         private GameObject _starsRoot;
         private Transform _cloudsRoot;
@@ -143,8 +144,18 @@ namespace CozyCamper
             Shader unlit = isURP ? Shader.Find("Universal Render Pipeline/Unlit") : Shader.Find("Unlit/Texture");
             if (unlit == null) unlit = Shader.Find("Sprites/Default");
             _skyMat = new Material(unlit) { name = "CozySkyDomeMat" };
-            if (_skyMat.HasProperty("_BaseMap")) _skyMat.SetTexture("_BaseMap", _skyGradTex);
-            if (_skyMat.HasProperty("_MainTex")) _skyMat.SetTexture("_MainTex", _skyGradTex);
+            var panoTex = Resources.Load<Texture2D>("Realistic/Sky/day_sky_pano");
+            if (panoTex != null)
+            {
+                _usingPanoSkyTex = true;
+                if (_skyMat.HasProperty("_BaseMap")) _skyMat.SetTexture("_BaseMap", panoTex);
+                if (_skyMat.HasProperty("_MainTex")) _skyMat.SetTexture("_MainTex", panoTex);
+            }
+            else
+            {
+                if (_skyMat.HasProperty("_BaseMap")) _skyMat.SetTexture("_BaseMap", _skyGradTex);
+                if (_skyMat.HasProperty("_MainTex")) _skyMat.SetTexture("_MainTex", _skyGradTex);
+            }
             if (_skyMat.HasProperty("_BaseColor")) _skyMat.SetColor("_BaseColor", Color.white);
             if (_skyMat.HasProperty("_Color")) _skyMat.SetColor("_Color", Color.white);
 
@@ -230,7 +241,15 @@ namespace CozyCamper
 
         public void UpdateSkyTheme(Color horizonCol, Color midSkyCol, Color zenithCol, Color cloudTint, Vector3 sunPos, bool showStars)
         {
-            if (_skyGradTex != null)
+            if (_usingPanoSkyTex && _skyMat != null)
+            {
+                Color skyTint = showStars
+                    ? new Color(0.10f, 0.14f, 0.28f)
+                    : Color.Lerp(Color.white, horizonCol, 0.35f);
+                if (_skyMat.HasProperty("_BaseColor")) _skyMat.SetColor("_BaseColor", skyTint);
+                if (_skyMat.HasProperty("_Color")) _skyMat.SetColor("_Color", skyTint);
+            }
+            else if (_skyGradTex != null)
             {
                 var px = new Color[2 * 64];
                 for (int y = 0; y < 64; y++)

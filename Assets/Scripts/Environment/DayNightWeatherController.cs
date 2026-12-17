@@ -79,7 +79,8 @@ namespace CozyCamper
 
             RenderSettings.skybox = _panoSkyMat;
             if (_cam != null) _cam.clearFlags = CameraClearFlags.Skybox;
-            _world?.SetSkyDomeVisible(false);
+            // Keep WorldBuilder's panoramic sky dome active as guaranteed URP fallback if Skybox/Panoramic is stripped
+            _world?.SetSkyDomeVisible(true);
         }
 
         private void SetupPostProcessing()

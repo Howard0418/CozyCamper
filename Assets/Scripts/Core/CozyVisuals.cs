@@ -167,7 +167,47 @@ namespace CozyCamper
             }
 
             UpgradeMaterialsToURP(inst, castShadows);
+            if (resourcePath.StartsWith("Realistic/Models/"))
+            {
+                int slash = resourcePath.LastIndexOf('/');
+                if (slash > 0) ApplyExternalFolderTextures(inst, resourcePath.Substring(0, slash) + "/textures");
+            }
             return inst;
+        }
+
+        private static void ApplyExternalFolderTextures(GameObject root, string texturesResFolder)
+        {
+            var textures = Resources.LoadAll<Texture2D>(texturesResFolder);
+            if (textures == null || textures.Length == 0) return;
+
+            Texture2D diff = null;
+            Texture2D norm = null;
+            for (int i = 0; i < textures.Length; i++)
+            {
+                string n = textures[i].name.ToLowerInvariant();
+                if (n.Contains("diff") || n.Contains("albedo")) diff = textures[i];
+                else if (n.Contains("nor")) norm = textures[i];
+            }
+            if (diff == null) return;
+
+            string key = $"ph_mat_{texturesResFolder}";
+            var mat = GetMat(key, Color.white, 0.28f, 0.05f);
+            if (mat.HasProperty("_BaseMap")) mat.SetTexture("_BaseMap", diff);
+            if (mat.HasProperty("_MainTex")) mat.SetTexture("_MainTex", diff);
+            if (norm != null && mat.HasProperty("_BumpMap"))
+            {
+                mat.SetTexture("_BumpMap", norm);
+                if (mat.HasProperty("_BumpScale")) mat.SetFloat("_BumpScale", 0.75f);
+                mat.EnableKeyword("_NORMALMAP");
+            }
+
+            var renderers = root.GetComponentsInChildren<Renderer>(true);
+            for (int i = 0; i < renderers.Length; i++)
+            {
+                var mats = new Material[renderers[i].sharedMaterials.Length];
+                for (int m = 0; m < mats.Length; m++) mats[m] = mat;
+                renderers[i].sharedMaterials = mats;
+            }
         }
 
         public static void UpgradeMaterialsToURP(GameObject root, bool castShadows = true)
