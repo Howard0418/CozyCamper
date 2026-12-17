@@ -16,6 +16,7 @@ namespace CozyCamper
         private AudioSource _breezeSource;
         private AudioSource _rainSource;
         private AudioSource _motorSource;
+        private AudioSource _tireSurfaceSource;
         private AudioSource _bgmSource;
         private AudioSource _natureOneShotSource;
 
@@ -48,6 +49,7 @@ namespace CozyCamper
             _breezeSource = CreateLoopSource(0.11f);
             _rainSource = CreateLoopSource(0f);
             _motorSource = CreateLoopSource(0f);
+            _tireSurfaceSource = CreateLoopSource(0f);
             _bgmSource = CreateLoopSource(0.12f);
             _natureOneShotSource = gameObject.AddComponent<AudioSource>();
             _natureOneShotSource.playOnAwake = false;
@@ -62,6 +64,9 @@ namespace CozyCamper
 
             _motorSource.clip = _motorClip;
             _motorSource.Play();
+
+            _tireSurfaceSource.clip = _rainClip; // Filtered noise reused for tire-on-gravel/water road texture
+            _tireSurfaceSource.Play();
 
             _bgmSource.clip = _guitarBgmClip;
             _bgmSource.Play();
@@ -83,6 +88,7 @@ namespace CozyCamper
             _breezeSource.mute = IsMuted;
             _rainSource.mute = IsMuted;
             _motorSource.mute = IsMuted;
+            if (_tireSurfaceSource != null) _tireSurfaceSource.mute = IsMuted;
             if (_bgmSource != null) _bgmSource.mute = IsMuted;
             if (_natureOneShotSource != null) _natureOneShotSource.mute = IsMuted;
         }
@@ -107,16 +113,27 @@ namespace CozyCamper
                 _natureOneShotSource.PlayOneShot(isNight ? _cricketClip : _birdChirpClip, isNight ? 0.14f : 0.20f);
             }
 
-            // Gentle electric motor hum while driving
+            // Gentle electric motor hum + surface tire noise (asphalt hum / gravel crunch / water splash)
             if (gm.Mode == PlayMode.Driving && gm.Van != null && Mathf.Abs(gm.Van.CurrentSpeed) > 0.4f)
             {
                 float spd01 = gm.Van.NormalizedSpeed;
                 _motorSource.pitch = Mathf.Lerp(0.85f, 1.45f, spd01);
                 _motorSource.volume = Mathf.Lerp(_motorSource.volume, Mathf.Lerp(0.02f, 0.08f, spd01), Time.deltaTime * 6f);
+
+                if (_tireSurfaceSource != null)
+                {
+                    var surf = gm.Van.CurrentSurface;
+                    float surfVol = surf == TerrainSurfaceType.Asphalt ? 0.045f : (surf == TerrainSurfaceType.Water ? 0.16f : 0.10f);
+                    float surfPitch = surf == TerrainSurfaceType.Asphalt ? 0.55f : (surf == TerrainSurfaceType.Water ? 1.35f : 0.92f);
+                    _tireSurfaceSource.pitch = Mathf.Lerp(surfPitch * 0.85f, surfPitch * 1.15f, spd01);
+                    _tireSurfaceSource.volume = Mathf.Lerp(_tireSurfaceSource.volume, surfVol * spd01, Time.deltaTime * 6f);
+                }
             }
             else
             {
                 _motorSource.volume = Mathf.Lerp(_motorSource.volume, 0f, Time.unscaledDeltaTime * 6f);
+                if (_tireSurfaceSource != null)
+                    _tireSurfaceSource.volume = Mathf.Lerp(_tireSurfaceSource.volume, 0f, Time.unscaledDeltaTime * 6f);
             }
         }
 

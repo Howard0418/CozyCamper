@@ -15,7 +15,9 @@ namespace CozyCamper
         public float Battery { get; private set; } = 100f;
         public float MaxBattery { get; private set; } = 100f;
         public float CurrentSpeed { get; private set; }
+        public float SpeedKmh => Mathf.Abs(CurrentSpeed) * 3.6f;
         public float NormalizedSpeed => Mathf.Clamp01(Mathf.Abs(CurrentSpeed) / Mathf.Max(1f, maxSpeed));
+        public TerrainSurfaceType CurrentSurface { get; private set; } = TerrainSurfaceType.Dirt;
         public bool IsBraking { get; private set; }
         public bool HeadlightsOn { get; private set; }
         public Transform RoofDeckOrigin { get; private set; }
@@ -39,6 +41,8 @@ namespace CozyCamper
         private float _yaw;
         private float _rollAngle;
         private float _pitchAngle;
+        private float _suspensionBobY;
+        private float _roadPhase;
         private float _dustTimer;
         private bool _autoHeadlightState;
         private bool _manualHeadlightOverride;
@@ -468,6 +472,34 @@ namespace CozyCamper
                 _cockpitWheel.localEulerAngles = new Vector3(-22f, 0f, _steerVisualAngle);
             }
 
+            // Sample current surface under van for realistic SnowRunner-style traction, drain & suspension feel
+            CurrentSurface = WorldBuilder.SampleSurfaceType(transform.position.x, transform.position.z);
+            float surfaceSpeedMult = CurrentSurface switch
+            {
+                TerrainSurfaceType.Asphalt => 1.12f,
+                TerrainSurfaceType.Dirt => 0.95f,
+                TerrainSurfaceType.Grass => 0.88f,
+                TerrainSurfaceType.Rock => 0.78f,
+                TerrainSurfaceType.Water => 0.62f,
+                _ => 1.0f
+            };
+            float surfaceDrainMult = CurrentSurface switch
+            {
+                TerrainSurfaceType.Asphalt => 0.85f,
+                TerrainSurfaceType.Dirt => 1.00f,
+                TerrainSurfaceType.Grass => 1.08f,
+                TerrainSurfaceType.Rock => 1.22f,
+                TerrainSurfaceType.Water => 1.30f,
+                _ => 1.0f
+            };
+
+            // Upgraded off-road chassis reduces off-road slowdown
+            if (CurrentSurface != TerrainSurfaceType.Asphalt && maxSpeed > 16f)
+            {
+                surfaceSpeedMult = Mathf.Lerp(surfaceSpeedMult, 1.0f, 0.35f);
+            }
+
+            float effectiveMaxSpeed = maxSpeed * surfaceSpeedMult;
             bool hasPower = Battery > 0.5f;
             IsBraking = handbrake || (throttle < -0.01f && CurrentSpeed > 1.0f);
 
@@ -477,14 +509,15 @@ namespace CozyCamper
             }
             else if (Mathf.Abs(throttle) > 0.01f && hasPower)
             {
-                float target = throttle > 0f ? maxSpeed : -maxSpeed * 0.48f;
-                float rate = IsBraking ? brakeDeceleration : acceleration;
+                float target = throttle > 0f ? effectiveMaxSpeed : -effectiveMaxSpeed * 0.48f;
+                float rate = IsBraking ? brakeDeceleration : acceleration * Mathf.Lerp(0.75f, 1.05f, surfaceSpeedMult);
                 CurrentSpeed = Mathf.MoveTowards(CurrentSpeed, target, rate * dt);
-                Battery = Mathf.Max(0f, Battery - Mathf.Abs(CurrentSpeed) * 0.13f * _powerDrainMultiplier * dt);
+                Battery = Mathf.Max(0f, Battery - Mathf.Abs(CurrentSpeed) * 0.13f * _powerDrainMultiplier * surfaceDrainMult * dt);
             }
             else
             {
-                CurrentSpeed = Mathf.MoveTowards(CurrentSpeed, 0f, coastDeceleration * dt);
+                float drag = CurrentSurface == TerrainSurfaceType.Water ? coastDeceleration * 1.9f : coastDeceleration;
+                CurrentSpeed = Mathf.MoveTowards(CurrentSpeed, 0f, drag * dt);
             }
 
             if (Mathf.Abs(CurrentSpeed) > 0.2f)
@@ -495,9 +528,10 @@ namespace CozyCamper
             }
 
             Vector3 planarFwd = Quaternion.Euler(0f, _yaw, 0f) * Vector3.forward;
+            Vector3 planarRight = Quaternion.Euler(0f, _yaw, 0f) * Vector3.right;
             Vector3 nextPos = transform.position + planarFwd * (CurrentSpeed * dt);
 
-            // Keep out of deep lake & within world boundary
+            // Keep out of deep lake center (allow shallow rim wading 12.6m..14.8m!) & within world boundary
             Vector2 p2 = new Vector2(nextPos.x, nextPos.z);
             if (p2.magnitude > WorldBuilder.WorldRadius)
             {
@@ -506,42 +540,78 @@ namespace CozyCamper
             }
             Vector2 pondCenter = new Vector2(42f, 32f);
             float pondDist = Vector2.Distance(p2, pondCenter);
-            if (pondDist < 14.5f)
+            if (pondDist < 12.6f)
             {
-                p2 = pondCenter + (p2 - pondCenter).normalized * 14.5f;
+                p2 = pondCenter + (p2 - pondCenter).normalized * 12.6f;
                 CurrentSpeed *= 0.4f;
             }
 
-            float groundY = WorldBuilder.SampleHeight(p2.x, p2.y);
+            // 4-wheel ground raycast / height sampling for authentic pitch & roll on terrain
+            Vector3 pFL = new Vector3(p2.x, 0f, p2.y) + planarFwd * 1.55f - planarRight * 0.95f;
+            Vector3 pFR = new Vector3(p2.x, 0f, p2.y) + planarFwd * 1.55f + planarRight * 0.95f;
+            Vector3 pRL = new Vector3(p2.x, 0f, p2.y) - planarFwd * 1.55f - planarRight * 0.95f;
+            Vector3 pRR = new Vector3(p2.x, 0f, p2.y) - planarFwd * 1.55f + planarRight * 0.95f;
+
+            float yFL = SampleWheelGroundY(pFL.x, pFL.z);
+            float yFR = SampleWheelGroundY(pFR.x, pFR.z);
+            float yRL = SampleWheelGroundY(pRL.x, pRL.z);
+            float yRR = SampleWheelGroundY(pRR.x, pRR.z);
+
+            float groundY = (yFL + yFR + yRL + yRR) * 0.25f;
             transform.position = new Vector3(p2.x, groundY, p2.y);
 
-            // Smoothly tilt camper van to match sunlit rolling hills
-            Vector3 groundNormal = WorldBuilder.SampleNormal(p2.x, p2.y);
-            Vector3 slopedFwd = Vector3.ProjectOnPlane(planarFwd, groundNormal).normalized;
-            Quaternion targetRot = Quaternion.LookRotation(slopedFwd, groundNormal);
-            transform.rotation = Quaternion.Slerp(transform.rotation, targetRot, 1f - Mathf.Exp(-8.5f * dt));
+            Vector3 vFL = new Vector3(pFL.x, yFL, pFL.z);
+            Vector3 vFR = new Vector3(pFR.x, yFR, pFR.z);
+            Vector3 vRL = new Vector3(pRL.x, yRL, pRL.z);
+            Vector3 vRR = new Vector3(pRR.x, yRR, pRR.z);
+            Vector3 wheelFwd = ((vFL + vFR) * 0.5f - (vRL + vRR) * 0.5f).normalized;
+            Vector3 wheelRight = ((vFR + vRR) * 0.5f - (vFL + vRL) * 0.5f).normalized;
+            Vector3 groundNormal = Vector3.Cross(wheelFwd, wheelRight).normalized;
+            if (groundNormal.y < 0.2f) groundNormal = WorldBuilder.SampleNormal(p2.x, p2.y);
 
-            // Cozy suspension body sway (roll on turn, subtle nose dip on brake)
+            Quaternion targetRot = Quaternion.LookRotation(wheelFwd, groundNormal);
+            transform.rotation = Quaternion.Slerp(transform.rotation, targetRot, 1f - Mathf.Exp(-9.5f * dt));
+
+            // Realistic suspension body sway + surface-dependent micro-vibration
             if (_suspensionPivot != null)
             {
-                float targetRoll = -steer * NormalizedSpeed * 4.2f;
-                float targetPitch = IsBraking ? 2.6f : (-throttle * 1.4f);
-                _rollAngle = Mathf.Lerp(_rollAngle, targetRoll, 1f - Mathf.Exp(-8f * dt));
-                _pitchAngle = Mathf.Lerp(_pitchAngle, targetPitch, 1f - Mathf.Exp(-7f * dt));
+                _roadPhase += Mathf.Abs(CurrentSpeed) * dt * 2.6f;
+                float bumpAmp = CurrentSurface switch
+                {
+                    TerrainSurfaceType.Asphalt => 0.008f,
+                    TerrainSurfaceType.Dirt => 0.032f,
+                    TerrainSurfaceType.Grass => 0.036f,
+                    TerrainSurfaceType.Rock => 0.056f,
+                    TerrainSurfaceType.Water => 0.024f,
+                    _ => 0.02f
+                };
+                float targetBob = Mathf.Sin(_roadPhase) * bumpAmp * NormalizedSpeed;
+                _suspensionBobY = Mathf.Lerp(_suspensionBobY, targetBob, 1f - Mathf.Exp(-14f * dt));
+                _suspensionPivot.localPosition = new Vector3(0f, _suspensionBobY, 0f);
+
+                float targetRoll = -steer * NormalizedSpeed * 4.5f + Mathf.Cos(_roadPhase * 0.7f) * bumpAmp * 26f * NormalizedSpeed;
+                float targetPitch = IsBraking ? 2.8f : (-throttle * 1.5f);
+                _rollAngle = Mathf.Lerp(_rollAngle, targetRoll, 1f - Mathf.Exp(-8.5f * dt));
+                _pitchAngle = Mathf.Lerp(_pitchAngle, targetPitch, 1f - Mathf.Exp(-7.5f * dt));
                 _suspensionPivot.localEulerAngles = new Vector3(_pitchAngle, 0f, _rollAngle);
             }
 
             if (_brakeLightL != null) _brakeLightL.SetActive(IsBraking);
             if (_brakeLightR != null) _brakeLightR.SetActive(IsBraking);
 
-            // Gentle dusty trail puffs when cruising
-            if (Mathf.Abs(CurrentSpeed) > 5.5f)
+            // Surface-aware wheel particles: water splashes in lake rim, sandy dust on dirt/grass, clean on asphalt
+            if (Mathf.Abs(CurrentSpeed) > 3.2f && CurrentSurface != TerrainSurfaceType.Asphalt)
             {
                 _dustTimer -= dt;
                 if (_dustTimer <= 0f)
                 {
-                    _dustTimer = 0.22f;
-                    CozyVisuals.SpawnPopParticles(transform.position - transform.forward * 2.2f + Vector3.up * 0.15f, new Color(0.84f, 0.77f, 0.62f), 2, 0.12f);
+                    bool isWater = CurrentSurface == TerrainSurfaceType.Water;
+                    _dustTimer = isWater ? 0.11f : 0.20f;
+                    Color pCol = isWater
+                        ? new Color(0.84f, 0.95f, 1.0f)
+                        : (CurrentSurface == TerrainSurfaceType.Grass ? new Color(0.56f, 0.64f, 0.42f) : new Color(0.76f, 0.68f, 0.54f));
+                    int pCount = isWater ? 4 : 2;
+                    CozyVisuals.SpawnPopParticles(transform.position - transform.forward * 2.0f + Vector3.up * 0.18f, pCol, pCount, isWater ? 0.16f : 0.12f);
                 }
             }
 
@@ -551,6 +621,15 @@ namespace CozyCamper
             {
                 if (_wheels[i] != null) _wheels[i].Rotate(wheelDeg, 0f, 0f, Space.Self);
             }
+        }
+
+        private static float SampleWheelGroundY(float x, float z)
+        {
+            if (Physics.Raycast(new Vector3(x, 80f, z), Vector3.down, out RaycastHit hit, 160f))
+            {
+                return hit.point.y;
+            }
+            return WorldBuilder.SampleHeight(x, z);
         }
     }
 }

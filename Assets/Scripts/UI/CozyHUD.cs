@@ -385,13 +385,21 @@ namespace CozyCamper
 
                 var curPos = gm.Mode == PlayMode.OnFoot ? gm.Explorer.transform.position : gm.Van.transform.position;
                 string regionName = RegionSystem.GetDisplayName(RegionSystem.GetRegionAt(curPos));
+                string surfLabel = gm.Van.CurrentSurface switch
+                {
+                    TerrainSurfaceType.Asphalt => "🛣️ 柏油",
+                    TerrainSurfaceType.Dirt => "🪨 林道",
+                    TerrainSurfaceType.Rock => "⛰️ 岩坡",
+                    TerrainSurfaceType.Water => "💦 涉水",
+                    _ => "🌿 草地"
+                };
                 string modeLabel = gm.Mode switch
                 {
-                    PlayMode.Driving => "🚗 駕駛露營車",
+                    PlayMode.Driving => $"🚗 {Mathf.RoundToInt(gm.Van.SpeedKmh)} km/h ({surfLabel})",
                     PlayMode.OnFoot => "🚶 步行探索",
                     _ => "🛋️ 車內裝潢"
                 };
-                _modeText.text = $"{modeLabel}  |  📍 {regionName} ({RegionSystem.UnlockedCount}/3)";
+                _modeText.text = $"{modeLabel} | 📍 {regionName} ({RegionSystem.UnlockedCount}/3)";
 
                 float batPct = Mathf.Clamp01(gm.Van.Battery / gm.Van.MaxBattery);
                 _batteryFill.rectTransform.anchorMax = new Vector2(batPct, 1f);
