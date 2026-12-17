@@ -186,24 +186,92 @@ namespace CozyCamper
                 {
                     var src = mats[m];
                     if (src == null) continue;
-                    // Convert non-URP FBX materials to cached URP Lit preserving embedded palette color
+                    // Convert non-URP FBX materials to cached URP Lit with semantic PBR normal maps (wood/rock/foliage/metal)
                     if (src.shader == null || !src.shader.name.Contains("Universal Render Pipeline"))
                     {
                         Color col = Color.white;
                         if (src.HasProperty("_BaseColor")) col = src.GetColor("_BaseColor");
                         else if (src.HasProperty("_Color")) col = src.GetColor("_Color");
-                        string key = $"cc0_{Mathf.RoundToInt(col.r * 255)}_{Mathf.RoundToInt(col.g * 255)}_{Mathf.RoundToInt(col.b * 255)}";
-                        var urpMat = GetMat(key, col, 0.22f, 0f);
-                        if (src.HasProperty("_MainTex") && src.GetTexture("_MainTex") != null && urpMat.HasProperty("_BaseMap"))
-                        {
-                            urpMat.SetTexture("_BaseMap", src.GetTexture("_MainTex"));
-                        }
-                        mats[m] = urpMat;
+                        mats[m] = GetSemanticPbrMat(col, src.HasProperty("_MainTex") ? src.GetTexture("_MainTex") : null);
                         changed = true;
                     }
                 }
                 if (changed) r.sharedMaterials = mats;
             }
+        }
+
+        private static Material GetSemanticPbrMat(Color col, Texture mainTex)
+        {
+            string key = $"cc0_pbr_{Mathf.RoundToInt(col.r * 255)}_{Mathf.RoundToInt(col.g * 255)}_{Mathf.RoundToInt(col.b * 255)}";
+            if (MatCache.TryGetValue(key, out var cached) && cached != null) return cached;
+
+            // Classify surface by color signature to attach realistic Poly Haven normal relief & PBR metallic/smoothness
+            float maxC = Mathf.Max(col.r, Mathf.Max(col.g, col.b));
+            float minC = Mathf.Min(col.r, Mathf.Min(col.g, col.b));
+            float sat = maxC > 0.001f ? (maxC - minC) / maxC : 0f;
+
+            string normalPath = null;
+            float bump = 0.45f;
+            float smooth = 0.24f;
+            float metal = 0f;
+            float tile = 2.5f;
+
+            if (col.g > col.r * 1.08f && col.g > col.b * 1.08f)
+            {
+                // Foliage / pine / moss
+                normalPath = "Realistic/Textures/grass_normal";
+                bump = 0.35f;
+                smooth = 0.16f;
+                tile = 3.0f;
+            }
+            else if (col.r > col.g && col.g > col.b && sat > 0.18f && maxC < 0.85f)
+            {
+                // Warm wood / bark / furniture timber
+                normalPath = "Realistic/Textures/oak_normal";
+                bump = 0.48f;
+                smooth = 0.32f;
+                tile = 2.2f;
+            }
+            else if (sat < 0.12f && maxC > 0.68f)
+            {
+                // Brushed metal / appliance / ceramic
+                smooth = 0.68f;
+                metal = 0.45f;
+            }
+            else if (sat < 0.15f && maxC >= 0.25f)
+            {
+                // Natural stone / rock
+                normalPath = "Realistic/Textures/rock_normal";
+                bump = 0.68f;
+                smooth = 0.16f;
+                tile = 2.0f;
+            }
+
+            var mat = GetMat(key, col, smooth, metal);
+            if (mainTex != null && mat.HasProperty("_BaseMap")) mat.SetTexture("_BaseMap", mainTex);
+
+            if (!string.IsNullOrEmpty(normalPath) && mat.HasProperty("_BumpMap"))
+            {
+                var nTex = Resources.Load<Texture2D>(normalPath);
+                if (nTex != null)
+                {
+                    mat.SetTexture("_BumpMap", nTex);
+                    mat.SetTextureScale("_BumpMap", new Vector2(tile, tile));
+                    if (mat.HasProperty("_BumpScale")) mat.SetFloat("_BumpScale", bump);
+                    mat.EnableKeyword("_NORMALMAP");
+                }
+            }
+            return mat;
+        }
+
+        public static void AttachDistanceLOD(GameObject go, float cullRelativeHeight = 0.025f)
+        {
+            if (go == null) return;
+            var renderers = go.GetComponentsInChildren<Renderer>(true);
+            if (renderers.Length == 0) return;
+            var lod = go.AddComponent<LODGroup>();
+            lod.SetLODs(new[] { new LOD(cullRelativeHeight, renderers) });
+            lod.RecalculateBounds();
         }
 
         public static Material GetGhostMat(string key, Color color)

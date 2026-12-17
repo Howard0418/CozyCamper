@@ -20,6 +20,7 @@ namespace CozyCamper
         private float _toastTimer;
 
         private GameObject _buildBarRoot;
+        private Text _buildHelpText;
         private readonly List<Image> _slotBorders = new List<Image>();
 
         private GameObject _inventoryPanel;
@@ -341,7 +342,7 @@ namespace CozyCamper
         private void BuildRoofHotbar(Transform parent, Color creamBg, Color darkInk)
         {
             _buildBarRoot = CreatePanel("BuildBar", parent, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 20f), new Vector2(1580f, 108f), creamBg);
-            CreateText("BuildHelp", _buildBarRoot.transform, "🛋️ 車內裝潢（透視窗景）：WASD 移格 | 1~8 選家具 | R 旋轉 | 空白鍵/左鍵 擺放 | X/右鍵 收回 | V 進車內第一人稱 | Q/C 轉視角 | B 完成", 15, TextAnchor.MiddleCenter, new Color(0.35f, 0.38f, 0.34f), new Vector2(0f, -8f), new Vector2(1540f, 22f), new Vector2(0.5f, 1f));
+            _buildHelpText = CreateText("BuildHelp", _buildBarRoot.transform, "🛋️ 車內裝潢（透視窗景）：WASD 移格 | 1~8 選家具 | R 旋轉 | 空白鍵/左鍵 擺放 | X/右鍵 收回 | V 進車內第一人稱 | B 完成", 15, TextAnchor.MiddleCenter, new Color(0.35f, 0.38f, 0.34f), new Vector2(0f, -8f), new Vector2(1540f, 22f), new Vector2(0.5f, 1f));
 
             _slotBorders.Clear();
             var catalog = RoofBuildSystem.Catalog;
@@ -455,6 +456,12 @@ namespace CozyCamper
             if (_buildBarRoot.activeSelf != inBuild) _buildBarRoot.SetActive(inBuild);
             if (inBuild)
             {
+                if (_buildHelpText != null)
+                {
+                    string restTag = gm.RoofBuilder.HasRestArea ? "🛏休息✓[H]" : "🛏缺床鋪";
+                    string cookTag = gm.RoofBuilder.HasKitchen ? "🍳料理✓[K]" : "🍳缺流理台";
+                    _buildHelpText.text = $"🛋️ 車內裝潢 ({restTag}・{cookTag})：WASD 移格 | 1~8 選家具 | R 旋轉 | 左鍵/空白鍵 擺放 | 右鍵 收回 | V 走入車內 | B 完成";
+                }
                 for (int i = 0; i < _slotBorders.Count; i++)
                 {
                     _slotBorders[i].color = i == gm.RoofBuilder.SelectedIndex

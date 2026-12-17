@@ -31,6 +31,7 @@ namespace CozyCamper
         private GameObject _exteriorAwning;
         private GameObject _exteriorRoofSolar;
         private GameObject _cockpitDrivingRig;
+        private Light _cabinWorkLight;
         private Transform _cockpitWheel;
         private float _steerVisualAngle;
         private readonly List<Transform> _wheels = new List<Transform>();
@@ -281,6 +282,7 @@ namespace CozyCamper
             wl.color = new Color(1f, 0.92f, 0.76f);
             wl.range = 8f;
             wl.intensity = 2.4f;
+            _cabinWorkLight = wl;
 
             _interiorCutawayShell.SetActive(false);
             if (InteriorFloorOrigin != null) InteriorFloorOrigin.gameObject.SetActive(false);
@@ -385,6 +387,11 @@ namespace CozyCamper
         {
             _autoHeadlightState = on;
             if (!_manualHeadlightOverride) ApplyHeadlightState(on);
+            if (_cabinWorkLight != null)
+            {
+                _cabinWorkLight.color = on ? new Color(1f, 0.82f, 0.52f) : new Color(1f, 0.94f, 0.80f);
+                _cabinWorkLight.intensity = on ? 3.2f : 2.2f;
+            }
         }
 
         public void ToggleHeadlights()

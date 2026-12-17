@@ -677,7 +677,8 @@ namespace CozyCamper
                 Vector3 pos = new Vector3(p2.x, SampleHeight(p2.x, p2.y) - 0.08f, p2.y);
                 float scale = Random.Range(2.3f, 3.8f);
                 string path = (i % 3 == 0) ? oakModels[i % oakModels.Length] : pineModels[i % pineModels.Length];
-                CozyVisuals.InstantiateCC0Model(path, $"Tree_{i}", _worldRoot.transform, pos, new Vector3(0f, Random.Range(0f, 360f), 0f), Vector3.one * scale);
+                var treeGo = CozyVisuals.InstantiateCC0Model(path, $"Tree_{i}", _worldRoot.transform, pos, new Vector3(0f, Random.Range(0f, 360f), 0f), Vector3.one * scale);
+                CozyVisuals.AttachDistanceLOD(treeGo, 0.022f);
             }
 
             // Lush per-tuft wind-swaying CC0 grass & wildflower meadow clusters (stays rooted to terrain!)
@@ -721,7 +722,8 @@ namespace CozyCamper
                 if (p2.magnitude < 20f || Mathf.Abs(p2.magnitude - 36f) < 6f) continue;
                 Vector3 pos = new Vector3(p2.x, SampleHeight(p2.x, p2.y) - 0.08f, p2.y);
                 float sc = Random.Range(1.8f, 3.4f);
-                CozyVisuals.InstantiateCC0Model(rockModels[i % rockModels.Length], $"HillRock_{i}", _worldRoot.transform, pos, new Vector3(0f, Random.Range(0f, 360f), 0f), Vector3.one * sc);
+                var rockGo = CozyVisuals.InstantiateCC0Model(rockModels[i % rockModels.Length], $"HillRock_{i}", _worldRoot.transform, pos, new Vector3(0f, Random.Range(0f, 360f), 0f), Vector3.one * sc);
+                CozyVisuals.AttachDistanceLOD(rockGo, 0.025f);
             }
 
             // Starter gatherable resources right near camp

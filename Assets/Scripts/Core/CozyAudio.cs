@@ -98,10 +98,13 @@ namespace CozyCamper
             var gm = CozyGameManager.Instance;
             if (gm == null || IsMuted) return;
 
-            // Dynamic cozy rain ambience fade
+            // Dynamic cozy rain ambience + muffled rain-on-camper-roof resonance when inside van!
             bool isRaining = gm.Environment != null && gm.Environment.CurrentWeather == WeatherType.LightRain;
-            float targetRain = isRaining ? 0.16f : 0f;
+            bool insideShelter = gm.Mode == PlayMode.RoofBuilding || gm.Mode == PlayMode.Driving;
+            float targetRain = isRaining ? (insideShelter ? 0.21f : 0.16f) : 0f;
             _rainSource.volume = Mathf.Lerp(_rainSource.volume, targetRain, Time.unscaledDeltaTime * 2.5f);
+            _rainSource.pitch = Mathf.Lerp(_rainSource.pitch, insideShelter ? 0.72f : 1.0f, Time.unscaledDeltaTime * 3.0f);
+            _breezeSource.volume = Mathf.Lerp(_breezeSource.volume, insideShelter ? 0.06f : 0.11f, Time.unscaledDeltaTime * 2.5f);
 
             // Periodic gentle morning birdsong or starry night crickets
             _natureTimer -= Time.unscaledDeltaTime;

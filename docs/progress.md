@@ -8,6 +8,14 @@
 
 ## 任務執行紀錄
 
+### M4 — 寫實 PBR 家具／植被語意法線強化、LOD 剔除與雨夜車廂沉浸（2026-12-17）
+- **狀態**：✅ 完成並已驗證
+- **已完成項目**：
+  1. 升級 `CozyVisuals.UpgradeMaterialsToURP()`：導入**語意 PBR 材質自動強化**，依色相／飽和度自動為所有 CC0 家具、樹木與石塊套用 Poly Haven 寫實法線貼圖（木紋 `oak_normal`、岩面 `rock_normal`、植被 `grass_normal`）與金屬／陶瓷高光（快取零冗餘材質）。
+  2. 新增 `CozyVisuals.AttachDistanceLOD()` 並於 `WorldBuilder.cs` 為全地圖 185 棵樹與山坡巨石掛載 `LODGroup` 遠距剔除，守住 60 FPS 效能預算。
+  3. 升級 `CozyAudio.cs` 與 `CamperVanController.cs`：實作**雨天待在車內的低頻雨打車頂聲學共鳴＋戶外風聲衰減**，以及黃昏／夜晚／雨天自動亮起的 **2700K 暖琥珀車廂氛圍燈**。
+  4. 升級 `CozyHUD.cs`：車內裝潢列即時顯示生活機能狀態（`🛏休息✓[H]`、`🍳料理✓[K]`）。
+
 ### M3 — 寫實物理露營車（四輪貼地懸吊、路面阻力、水花與胎噪）（2026-12-17）
 - **狀態**：✅ 完成並已驗證
 - **已完成項目**：
