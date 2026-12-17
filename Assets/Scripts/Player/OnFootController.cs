@@ -20,8 +20,11 @@ namespace CozyCamper
         public bool IsGrounded => _verticalOffset <= 0.001f;
 
         private Transform _visualRoot;
+        private Transform _torsoPivot;
         private Transform _leftArm;
         private Transform _rightArm;
+        private Transform _leftLeg;
+        private Transform _rightLeg;
         private Vector3 _planarVelocity;
         private float _verticalVelocity;
         private float _verticalOffset;
@@ -32,24 +35,81 @@ namespace CozyCamper
             _visualRoot = new GameObject("ExplorerVisual").transform;
             _visualRoot.SetParent(transform, false);
 
-            var coat = CozyVisuals.GetMat("exp_coat", new Color(0.94f, 0.72f, 0.24f), 0.25f);
-            var pants = CozyVisuals.GetMat("exp_pants", new Color(0.24f, 0.34f, 0.46f), 0.2f);
-            var skin = CozyVisuals.GetMat("exp_skin", new Color(0.96f, 0.82f, 0.70f), 0.2f);
-            var hat = CozyVisuals.GetMat("exp_hat", new Color(0.56f, 0.38f, 0.22f), 0.2f);
-            var pack = CozyVisuals.GetMat("exp_pack", new Color(0.32f, 0.62f, 0.48f), 0.25f);
+            var coat = CozyVisuals.GetMat("exp_coat", new Color(0.84f, 0.56f, 0.22f), 0.22f);
+            var vest = CozyVisuals.GetMat("exp_vest", new Color(0.26f, 0.42f, 0.32f), 0.20f);
+            var scarf = CozyVisuals.GetMat("exp_scarf", new Color(0.76f, 0.28f, 0.22f), 0.16f);
+            var pants = CozyVisuals.GetMat("exp_pants", new Color(0.24f, 0.30f, 0.38f), 0.18f);
+            var boots = CozyVisuals.GetMat("exp_boots", new Color(0.32f, 0.20f, 0.12f), 0.28f);
+            var skin = CozyVisuals.GetMat("exp_skin", new Color(0.95f, 0.80f, 0.68f), 0.22f);
+            var hair = CozyVisuals.GetMat("exp_hair", new Color(0.24f, 0.17f, 0.12f), 0.18f);
+            var eyeMat = CozyVisuals.GetMat("exp_eye", new Color(0.10f, 0.10f, 0.12f), 0.6f);
+            var hat = CozyVisuals.GetMat("exp_hat", new Color(0.48f, 0.34f, 0.20f), 0.20f);
+            var belt = CozyVisuals.GetMat("exp_belt", new Color(0.22f, 0.14f, 0.08f), 0.30f);
+            var brass = CozyVisuals.GetMat("exp_brass", new Color(0.86f, 0.72f, 0.34f), 0.75f, 0.7f);
+            var pack = CozyVisuals.GetMat("exp_pack", new Color(0.30f, 0.46f, 0.34f), 0.20f);
+            var matRoll = CozyVisuals.GetMat("exp_matroll", new Color(0.86f, 0.82f, 0.70f), 0.16f);
+            var lanternGlow = CozyVisuals.GetMat("exp_lantern", new Color(1f, 0.86f, 0.45f), 0.3f, 0f, new Color(1f, 0.78f, 0.32f), 2.2f);
 
-            CozyVisuals.CreatePart(PrimitiveType.Capsule, "Body", _visualRoot, new Vector3(0f, 0.85f, 0f), new Vector3(0.58f, 0.55f, 0.58f), coat);
-            CozyVisuals.CreatePart(PrimitiveType.Cylinder, "Legs", _visualRoot, new Vector3(0f, 0.32f, 0f), new Vector3(0.42f, 0.32f, 0.42f), pants);
-            CozyVisuals.CreatePart(PrimitiveType.Sphere, "Head", _visualRoot, new Vector3(0f, 1.52f, 0f), Vector3.one * 0.48f, skin);
-            CozyVisuals.CreatePart(PrimitiveType.Cylinder, "HatBrim", _visualRoot, new Vector3(0f, 1.72f, 0f), new Vector3(0.74f, 0.05f, 0.74f), hat);
-            CozyVisuals.CreatePart(PrimitiveType.Sphere, "HatTop", _visualRoot, new Vector3(0f, 1.82f, 0f), new Vector3(0.44f, 0.24f, 0.44f), hat);
-            CozyVisuals.CreatePart(PrimitiveType.Cube, "Backpack", _visualRoot, new Vector3(0f, 1.02f, -0.34f), new Vector3(0.48f, 0.62f, 0.28f), pack);
+            // Articulated Legs + Hiking Boots (pivoted at hip y = 0.64)
+            _leftLeg = BuildLegPivot("LegL", new Vector3(-0.14f, 0.64f, 0f), pants, boots);
+            _rightLeg = BuildLegPivot("LegR", new Vector3(0.14f, 0.64f, 0f), pants, boots);
 
-            // Stylized swinging arms for natural walk/sprint feel
-            _leftArm = CozyVisuals.CreatePart(PrimitiveType.Capsule, "ArmL", _visualRoot, new Vector3(-0.36f, 0.86f, 0f), new Vector3(0.16f, 0.32f, 0.16f), coat).transform;
-            _rightArm = CozyVisuals.CreatePart(PrimitiveType.Capsule, "ArmR", _visualRoot, new Vector3(0.36f, 0.86f, 0f), new Vector3(0.16f, 0.32f, 0.16f), coat).transform;
+            // Upper torso pivot (leans forward subtly when sprinting)
+            _torsoPivot = new GameObject("TorsoPivot").transform;
+            _torsoPivot.SetParent(_visualRoot, false);
+            _torsoPivot.localPosition = new Vector3(0f, 0.64f, 0f);
+
+            // Layered hiking jacket + forest-green vest + leather belt & brass buckle
+            CozyVisuals.CreatePart(PrimitiveType.Capsule, "TorsoCoat", _torsoPivot, new Vector3(0f, 0.34f, 0f), new Vector3(0.46f, 0.36f, 0.34f), coat);
+            CozyVisuals.CreatePart(PrimitiveType.Cube, "HikingVest", _torsoPivot, new Vector3(0f, 0.34f, 0.02f), new Vector3(0.44f, 0.46f, 0.34f), vest);
+            CozyVisuals.CreatePart(PrimitiveType.Cube, "Belt", _torsoPivot, new Vector3(0f, 0.08f, 0f), new Vector3(0.46f, 0.08f, 0.36f), belt);
+            CozyVisuals.CreatePart(PrimitiveType.Cube, "Buckle", _torsoPivot, new Vector3(0f, 0.08f, 0.19f), new Vector3(0.10f, 0.08f, 0.03f), brass);
+
+            // Cozy red-terracotta neck scarf + trailing tail
+            CozyVisuals.CreatePart(PrimitiveType.Cylinder, "ScarfNeck", _torsoPivot, new Vector3(0f, 0.62f, 0f), new Vector3(0.32f, 0.07f, 0.32f), scarf);
+            CozyVisuals.CreatePart(PrimitiveType.Cube, "ScarfTail", _torsoPivot, new Vector3(0.10f, 0.48f, 0.18f), new Vector3(0.10f, 0.24f, 0.04f), scarf, new Vector3(0f, 0f, -10f));
+
+            // Head, Hair, Eyes & Wide-Brim Explorer Hat with leather band
+            CozyVisuals.CreatePart(PrimitiveType.Sphere, "Head", _torsoPivot, new Vector3(0f, 0.84f, 0f), new Vector3(0.38f, 0.40f, 0.38f), skin);
+            CozyVisuals.CreatePart(PrimitiveType.Sphere, "HairBack", _torsoPivot, new Vector3(0f, 0.86f, -0.05f), new Vector3(0.40f, 0.38f, 0.38f), hair);
+            CozyVisuals.CreatePart(PrimitiveType.Sphere, "EyeL", _torsoPivot, new Vector3(-0.08f, 0.86f, 0.17f), Vector3.one * 0.045f, eyeMat);
+            CozyVisuals.CreatePart(PrimitiveType.Sphere, "EyeR", _torsoPivot, new Vector3(0.08f, 0.86f, 0.17f), Vector3.one * 0.045f, eyeMat);
+            CozyVisuals.CreatePart(PrimitiveType.Cylinder, "HatBrim", _torsoPivot, new Vector3(0f, 1.02f, 0f), new Vector3(0.68f, 0.035f, 0.68f), hat);
+            CozyVisuals.CreatePart(PrimitiveType.Cylinder, "HatBand", _torsoPivot, new Vector3(0f, 1.06f, 0f), new Vector3(0.41f, 0.045f, 0.41f), belt);
+            CozyVisuals.CreatePart(PrimitiveType.Sphere, "HatCrown", _torsoPivot, new Vector3(0f, 1.12f, 0f), new Vector3(0.40f, 0.22f, 0.40f), hat);
+
+            // Detailed Camper Backpack + Rolled Sleeping Mat + Side Water Bottle + Mini Glowing Lantern
+            CozyVisuals.CreatePart(PrimitiveType.Cube, "BackpackMain", _torsoPivot, new Vector3(0f, 0.36f, -0.27f), new Vector3(0.40f, 0.52f, 0.22f), pack);
+            CozyVisuals.CreatePart(PrimitiveType.Cube, "BackpackPocket", _torsoPivot, new Vector3(0f, 0.24f, -0.39f), new Vector3(0.30f, 0.22f, 0.06f), belt);
+            CozyVisuals.CreatePart(PrimitiveType.Cylinder, "SleepingMatRoll", _torsoPivot, new Vector3(0f, 0.67f, -0.27f), new Vector3(0.15f, 0.24f, 0.15f), matRoll, new Vector3(0f, 0f, 90f));
+            CozyVisuals.CreatePart(PrimitiveType.Cylinder, "WaterBottle", _torsoPivot, new Vector3(-0.23f, 0.26f, -0.27f), new Vector3(0.08f, 0.13f, 0.08f), brass);
+            CozyVisuals.CreatePart(PrimitiveType.Sphere, "PackLantern", _torsoPivot, new Vector3(0.22f, 0.16f, -0.34f), Vector3.one * 0.11f, lanternGlow);
+
+            // Articulated Arms + Hands (pivoted at shoulder y = 0.54)
+            _leftArm = BuildArmPivot("ArmL", new Vector3(-0.30f, 0.54f, 0f), coat, skin);
+            _rightArm = BuildArmPivot("ArmR", new Vector3(0.30f, 0.54f, 0f), coat, skin);
 
             gameObject.SetActive(false);
+        }
+
+        private Transform BuildLegPivot(string name, Vector3 hipPos, Material pantsMat, Material bootMat)
+        {
+            var pivot = new GameObject(name).transform;
+            pivot.SetParent(_visualRoot, false);
+            pivot.localPosition = hipPos;
+            CozyVisuals.CreatePart(PrimitiveType.Capsule, "ThighCalf", pivot, new Vector3(0f, -0.28f, 0f), new Vector3(0.16f, 0.28f, 0.16f), pantsMat);
+            CozyVisuals.CreatePart(PrimitiveType.Cube, "Boot", pivot, new Vector3(0f, -0.56f, 0.05f), new Vector3(0.17f, 0.14f, 0.28f), bootMat);
+            return pivot;
+        }
+
+        private Transform BuildArmPivot(string name, Vector3 shoulderPos, Material sleeveMat, Material skinMat)
+        {
+            var pivot = new GameObject(name).transform;
+            pivot.SetParent(_torsoPivot, false);
+            pivot.localPosition = shoulderPos;
+            CozyVisuals.CreatePart(PrimitiveType.Capsule, "Sleeve", pivot, new Vector3(0f, -0.22f, 0f), new Vector3(0.13f, 0.24f, 0.13f), sleeveMat);
+            CozyVisuals.CreatePart(PrimitiveType.Sphere, "Hand", pivot, new Vector3(0f, -0.46f, 0f), Vector3.one * 0.12f, skinMat);
+            return pivot;
         }
 
         public void PlaceAt(Vector3 pos, Quaternion rot)
@@ -145,11 +205,14 @@ namespace CozyCamper
 
                 if (IsGrounded)
                 {
-                    _bobPhase += dt * (IsSprinting ? 15f : 11f);
-                    _visualRoot.localPosition = new Vector3(0f, Mathf.Abs(Mathf.Sin(_bobPhase)) * 0.11f, 0f);
-                    float swing = Mathf.Sin(_bobPhase) * (IsSprinting ? 32f : 20f);
+                    _bobPhase += dt * (IsSprinting ? 14f : 10f);
+                    _visualRoot.localPosition = new Vector3(0f, Mathf.Abs(Mathf.Sin(_bobPhase)) * 0.08f, 0f);
+                    float swing = Mathf.Sin(_bobPhase) * (IsSprinting ? 38f : 24f);
                     if (_leftArm != null) _leftArm.localEulerAngles = new Vector3(swing, 0f, 0f);
                     if (_rightArm != null) _rightArm.localEulerAngles = new Vector3(-swing, 0f, 0f);
+                    if (_leftLeg != null) _leftLeg.localEulerAngles = new Vector3(-swing * 1.1f, 0f, 0f);
+                    if (_rightLeg != null) _rightLeg.localEulerAngles = new Vector3(swing * 1.1f, 0f, 0f);
+                    if (_torsoPivot != null) _torsoPivot.localRotation = Quaternion.Slerp(_torsoPivot.localRotation, Quaternion.Euler(IsSprinting ? 12f : 4f, 0f, 0f), 10f * dt);
                 }
             }
             else
@@ -157,6 +220,9 @@ namespace CozyCamper
                 _visualRoot.localPosition = Vector3.Lerp(_visualRoot.localPosition, Vector3.zero, 10f * dt);
                 if (_leftArm != null) _leftArm.localRotation = Quaternion.Slerp(_leftArm.localRotation, Quaternion.identity, 10f * dt);
                 if (_rightArm != null) _rightArm.localRotation = Quaternion.Slerp(_rightArm.localRotation, Quaternion.identity, 10f * dt);
+                if (_leftLeg != null) _leftLeg.localRotation = Quaternion.Slerp(_leftLeg.localRotation, Quaternion.identity, 10f * dt);
+                if (_rightLeg != null) _rightLeg.localRotation = Quaternion.Slerp(_rightLeg.localRotation, Quaternion.identity, 10f * dt);
+                if (_torsoPivot != null) _torsoPivot.localRotation = Quaternion.Slerp(_torsoPivot.localRotation, Quaternion.identity, 10f * dt);
             }
 
             // Unified IInteractable detection (van door, gatherable nodes, future workbenches/gates)
