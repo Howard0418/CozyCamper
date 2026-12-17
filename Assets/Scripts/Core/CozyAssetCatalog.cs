@@ -61,11 +61,13 @@ namespace CozyCamper
             RegisterPrefab("van.exterior", "Realistic/Vehicles/CamperVan_PBR", "Models/CamperVan", 1.0f);
             RegisterPrefab("nature.pine", "Realistic/Nature/Pine_LOD", "Models/Nature/tree_pineDefaultA", 2.8f);
             RegisterPrefab("nature.oak", "Realistic/Nature/Oak_LOD", "Models/Nature/tree_oak", 2.8f);
-            RegisterPrefab("nature.rock", "Realistic/Nature/Boulder_LOD", "Models/Nature/rock_largeA", 1.8f);
+            RegisterPrefab("nature.rock", "Realistic/Models/boulder/boulder", "Models/Nature/rock_largeA", 1.4f);
+            RegisterPrefab("nature.log", "Realistic/Models/fallen_log/fallen_log", "Models/Nature/log_stack", 1.2f);
             RegisterPrefab("furniture.bed", "Realistic/Furniture/CamperBed_PBR", "Models/Furniture/bedSingle", 1.0f);
             RegisterPrefab("furniture.kitchen", "Realistic/Furniture/CamperKitchen_PBR", "Models/Furniture/kitchenStove", 1.0f);
-            RegisterPrefab("furniture.table", "Realistic/Furniture/CamperTable_PBR", "Models/Furniture/table", 1.0f);
-            RegisterPrefab("furniture.cabinet", "Realistic/Furniture/CamperCabinet_PBR", "Models/Furniture/bookcaseOpen", 1.0f);
+            RegisterPrefab("furniture.table", "Realistic/Models/wood_table/wood_table", "Models/Furniture/table", 1.0f);
+            RegisterPrefab("furniture.cabinet", "Realistic/Models/wood_cabinet/wood_cabinet", "Models/Furniture/bookcaseOpen", 1.0f);
+            RegisterPrefab("furniture.lamp", "Realistic/Models/lantern/lantern", "Models/Furniture/lampRoundFloor", 1.0f);
 
             RegisterMaterial("terrain.grass", "Realistic/Textures/grass_albedo", "Realistic/Textures/grass_normal", "Realistic/Textures/grass_rough", 24f, 0.12f, 0f);
             RegisterMaterial("terrain.dirt", "Realistic/Textures/dirt_albedo", "Realistic/Textures/dirt_normal", "Realistic/Textures/dirt_rough", 24f, 0.15f, 0f);

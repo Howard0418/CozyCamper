@@ -122,9 +122,11 @@ namespace CozyCamper
         private void BuildFallenLog()
         {
             _visualRoot.localRotation = Quaternion.Euler(0f, Random.Range(0f, 360f), 0f);
-            if (CozyVisuals.InstantiateCC0Model("Models/Nature/log_stack", "LogStackCC0", _visualRoot, Vector3.zero, Vector3.zero, Vector3.one * 1.5f) != null)
+            string logPath = CozyAssetCatalog.ResolvePrefabPath("nature.log") ?? "Models/Nature/log_stack";
+            var logGo = CozyVisuals.InstantiateCC0Model(logPath, "LogStackCC0", _visualRoot, Vector3.zero, Vector3.zero, Vector3.one);
+            if (logGo != null)
             {
-                CozyVisuals.InstantiateCC0Model("Models/Nature/stump_round", "StumpCC0", _visualRoot, new Vector3(-0.75f, 0f, -0.35f), Vector3.zero, Vector3.one * 1.4f);
+                CozyVisuals.FitModelToBounds(logGo, Vector3.zero, 2.2f, 0.95f);
                 return;
             }
             var bark = CozyVisuals.GetMat("wood_bark", new Color(0.46f, 0.30f, 0.17f), 0.15f);
@@ -134,9 +136,11 @@ namespace CozyCamper
         private void BuildMossyRock()
         {
             _visualRoot.localRotation = Quaternion.Euler(0f, Random.Range(0f, 360f), 0f);
-            if (CozyVisuals.InstantiateCC0Model("Models/Nature/rock_largeA", "RockCC0", _visualRoot, Vector3.zero, Vector3.zero, Vector3.one * 1.55f) != null)
+            string rockPath = CozyAssetCatalog.ResolvePrefabPath("nature.rock") ?? "Models/Nature/rock_largeA";
+            var rockGo = CozyVisuals.InstantiateCC0Model(rockPath, "RockCC0", _visualRoot, Vector3.zero, Vector3.zero, Vector3.one);
+            if (rockGo != null)
             {
-                CozyVisuals.InstantiateCC0Model("Models/Nature/rock_smallA", "RockSmallCC0", _visualRoot, new Vector3(0.65f, 0f, 0.4f), new Vector3(0f, 45f, 0f), Vector3.one * 1.35f);
+                CozyVisuals.FitModelToBounds(rockGo, Vector3.zero, 1.85f, 1.25f);
                 return;
             }
             Mesh rockMesh = CozyVisuals.GetFacetedRockMesh();

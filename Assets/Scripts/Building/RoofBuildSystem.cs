@@ -403,11 +403,11 @@ namespace CozyCamper
                     break;
 
                 case RoofModuleType.DiningTable:
-                    if (TryAttachCC0Furniture("Models/Furniture/table", parent, isGhost, 0.74f, 0.66f) != null) return;
+                    if (TryAttachCC0Furniture(CozyAssetCatalog.ResolvePrefabPath("furniture.table") ?? "Models/Furniture/table", parent, isGhost, 0.74f, 0.66f) != null) return;
                     break;
 
                 case RoofModuleType.StorageCabinet:
-                    if (TryAttachCC0Furniture("Models/Furniture/bookcaseOpen", parent, isGhost, 0.68f, 0.92f) != null) return;
+                    if (TryAttachCC0Furniture(CozyAssetCatalog.ResolvePrefabPath("furniture.cabinet") ?? "Models/Furniture/bookcaseOpen", parent, isGhost, 0.68f, 0.92f) != null) return;
                     break;
 
                 case RoofModuleType.IndoorPlant:
@@ -423,7 +423,7 @@ namespace CozyCamper
                     break;
 
                 case RoofModuleType.CabinLamp:
-                    var lampGo = TryAttachCC0Furniture("Models/Furniture/lampRoundFloor", parent, isGhost, 0.44f, 0.96f);
+                    var lampGo = TryAttachCC0Furniture(CozyAssetCatalog.ResolvePrefabPath("furniture.lamp") ?? "Models/Furniture/lampRoundFloor", parent, isGhost, 0.44f, 0.68f);
                     if (lampGo != null)
                     {
                         if (!isGhost)
