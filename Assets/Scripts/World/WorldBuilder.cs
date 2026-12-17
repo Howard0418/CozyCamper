@@ -430,9 +430,9 @@ namespace CozyCamper
             // Scenic roadside wooden guardrail posts along the asphalt highway ring
             BuildHighwayPosts();
 
-            // 2,200 GPU-instanced grass tufts rendered in 2 GPU batches
+            // 3,000 GPU-instanced realistic grass tufts rendered in 3 GPU batches
             var instancer = terrainGo.AddComponent<GrassInstancer>();
-            instancer.Populate(2200, 175f);
+            instancer.Populate(3000, 185f);
         }
 
         private static void BindTex(Material mat, string prop, string resPath)
@@ -712,29 +712,29 @@ namespace CozyCamper
                 CozyVisuals.AttachDistanceLOD(treeGo, 0.022f);
             }
 
-            // Lush per-tuft wind-swaying CC0 grass & wildflower meadow clusters (stays rooted to terrain!)
+            // Wildflower, mushroom & forest bush accents (GPU GrassInstancer owns the 3,000 grass tufts cleanly!)
             _swayTufts.Clear();
             _swayBaseYaw.Clear();
             _swayPhase.Clear();
             var foliageRoot = new GameObject("SwayingMeadowFoliage").transform;
             foliageRoot.SetParent(_worldRoot.transform, false);
-            for (int i = 0; i < 230; i++)
+            for (int i = 0; i < 110; i++)
             {
-                Vector2 p2 = Random.insideUnitCircle * 90f;
+                Vector2 p2 = Random.insideUnitCircle * 115f;
                 if (Vector2.Distance(p2, new Vector2(42f, 32f)) < 16f) continue;
-                if (Mathf.Abs(p2.magnitude - 36f) < 4.2f) continue;
+                if (Mathf.Abs(p2.magnitude - 36f) < 4.5f) continue;
                 Vector3 pos = new Vector3(p2.x, SampleHeight(p2.x, p2.y) - 0.03f, p2.y);
                 float yaw = Random.Range(0f, 360f);
 
                 GameObject tuft;
-                if (i % 3 != 0)
+                if (i % 4 == 0)
                 {
-                    float sc = Random.Range(1.2f, 2.2f);
-                    tuft = CozyVisuals.InstantiateCC0Model(grassModels[i % grassModels.Length], $"Grass_{i}", foliageRoot, pos, new Vector3(0f, yaw, 0f), Vector3.one * sc, true, false);
+                    float sc = Random.Range(1.2f, 1.9f);
+                    tuft = CozyVisuals.InstantiateCC0Model("Models/Nature/plant_bush", $"Bush_{i}", foliageRoot, pos, new Vector3(0f, yaw, 0f), Vector3.one * sc, true, false);
                 }
                 else
                 {
-                    float sc = Random.Range(1.3f, 2.0f);
+                    float sc = Random.Range(1.1f, 1.7f);
                     tuft = CozyVisuals.InstantiateCC0Model(flowerModels[i % flowerModels.Length], $"Flower_{i}", foliageRoot, pos, new Vector3(0f, yaw, 0f), Vector3.one * sc, true, false);
                 }
 

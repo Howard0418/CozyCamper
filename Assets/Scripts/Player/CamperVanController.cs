@@ -35,6 +35,7 @@ namespace CozyCamper
         private Transform _cockpitWheel;
         private float _steerVisualAngle;
         private readonly List<Transform> _wheels = new List<Transform>();
+        private readonly List<Transform> _frontWheelSteerPivots = new List<Transform>();
         private readonly List<Material> _bodyPaintMats = new List<Material>();
         private float _powerDrainMultiplier = 1f;
         private GameObject _brakeLightL;
@@ -78,13 +79,18 @@ namespace CozyCamper
 
                 var renderers = inst.GetComponentsInChildren<MeshRenderer>(true);
                 Transform frontWheel = null;
+                var frontWheelList = new List<Transform>();
                 foreach (var t in inst.GetComponentsInChildren<Transform>(true))
                 {
                     string n = t.name.ToLowerInvariant();
                     if (n.Contains("wheel"))
                     {
                         _wheels.Add(t);
-                        if (frontWheel == null && n.Contains("front")) frontWheel = t;
+                        if (n.Contains("front"))
+                        {
+                            if (frontWheel == null) frontWheel = t;
+                            frontWheelList.Add(t);
+                        }
                     }
                 }
 
@@ -106,6 +112,20 @@ namespace CozyCamper
                 inst.transform.position += new Vector3(-scaled.center.x, -scaled.min.y, -scaled.center.z);
                 Bounds finalB = ComputeBounds(renderers);
                 roofY = Mathf.Clamp(finalB.max.y, 1.85f, 2.55f);
+
+                // Wrap front wheels in steering pivots so front tires visibly turn when steering!
+                for (int fw = 0; fw < frontWheelList.Count; fw++)
+                {
+                    var wt = frontWheelList[fw];
+                    if (wt == null || wt.parent == null) continue;
+                    var pivot = new GameObject($"SteerPivot_{wt.name}").transform;
+                    pivot.SetParent(wt.parent, false);
+                    pivot.localPosition = wt.localPosition;
+                    pivot.localRotation = Quaternion.identity;
+                    pivot.localScale = Vector3.one;
+                    wt.SetParent(pivot, true);
+                    _frontWheelSteerPivots.Add(pivot);
+                }
 
                 // Upgrade materials to warm sunlit URP Lit
                 var colorMap = Resources.Load<Texture2D>("Models/Textures/colormap");
@@ -499,11 +519,17 @@ namespace CozyCamper
                 if (Input.GetKeyDown(KeyCode.L)) ToggleHeadlights();
             }
 
-            // Smoothly rotate cockpit steering wheel when driving in first-person
+            // Smoothly rotate cockpit steering wheel & exterior front wheels when steering
             _steerVisualAngle = Mathf.Lerp(_steerVisualAngle, -steer * 55f, 1f - Mathf.Exp(-10f * dt));
             if (_cockpitWheel != null)
             {
                 _cockpitWheel.localEulerAngles = new Vector3(-22f, 0f, _steerVisualAngle);
+            }
+            float frontWheelYaw = -_steerVisualAngle * 0.48f; // +-26 deg realistic front tire turn
+            for (int i = 0; i < _frontWheelSteerPivots.Count; i++)
+            {
+                if (_frontWheelSteerPivots[i] != null)
+                    _frontWheelSteerPivots[i].localRotation = Quaternion.Euler(0f, frontWheelYaw, 0f);
             }
 
             // Sample current surface under van for realistic SnowRunner-style traction, drain & suspension feel
