@@ -732,7 +732,15 @@ namespace CozyCamper
             string[] flowerModels = { "Models/Nature/flower_yellowA", "Models/Nature/flower_purpleA", "Models/Nature/flower_redA", "Models/Nature/mushroom_redGroup" };
             string[] rockModels = { "Models/Nature/rock_largeA", "Models/Nature/rock_tallA", "Models/Nature/rock_smallA" };
 
-            // Authentic CC0 Stylized Low-Poly Pines & Sunlit Oaks across the 500m valley
+            // Authentic Realistic Conifers [BOTD] URP Forest (with native LODs + Windzone) or CC0 fallback
+            var coniferCat = Resources.Load<ConiferCatalog>("Realistic/ConiferCatalog");
+            bool hasRealisticConifers = coniferCat != null && coniferCat.coniferPrefabs != null && coniferCat.coniferPrefabs.Length > 0;
+            if (hasRealisticConifers && coniferCat.windzonePrefab != null)
+            {
+                var wz = Instantiate(coniferCat.windzonePrefab, _worldRoot.transform, false);
+                wz.name = "CTI_Windzone_URP";
+            }
+
             for (int i = 0; i < 185; i++)
             {
                 Vector2 p2 = Random.insideUnitCircle * 175f;
@@ -741,11 +749,25 @@ namespace CozyCamper
                 if (Mathf.Abs(r - 36f) < 6.8f) continue;
                 if (Vector2.Distance(p2, new Vector2(42f, 32f)) < 18.5f) continue;
 
-                Vector3 pos = new Vector3(p2.x, SampleHeight(p2.x, p2.y) - 0.08f, p2.y);
+                Vector3 pos = new Vector3(p2.x, SampleHeight(p2.x, p2.y) - 0.12f, p2.y);
+                if (hasRealisticConifers)
+                {
+                    var prefab = coniferCat.coniferPrefabs[i % coniferCat.coniferPrefabs.Length];
+                    if (prefab != null)
+                    {
+                        var treeGo = Instantiate(prefab, _worldRoot.transform, false);
+                        treeGo.name = $"Conifer_{i}";
+                        treeGo.transform.position = pos;
+                        treeGo.transform.rotation = Quaternion.Euler(0f, Random.Range(0f, 360f), 0f);
+                        treeGo.transform.localScale = Vector3.one * Random.Range(0.85f, 1.35f);
+                        continue;
+                    }
+                }
+
                 float scale = Random.Range(2.3f, 3.8f);
                 string path = (i % 3 == 0) ? oakModels[i % oakModels.Length] : pineModels[i % pineModels.Length];
-                var treeGo = CozyVisuals.InstantiateCC0Model(path, $"Tree_{i}", _worldRoot.transform, pos, new Vector3(0f, Random.Range(0f, 360f), 0f), Vector3.one * scale);
-                CozyVisuals.AttachDistanceLOD(treeGo, 0.022f);
+                var fallbackTree = CozyVisuals.InstantiateCC0Model(path, $"Tree_{i}", _worldRoot.transform, pos, new Vector3(0f, Random.Range(0f, 360f), 0f), Vector3.one * scale);
+                CozyVisuals.AttachDistanceLOD(fallbackTree, 0.022f);
             }
 
             // Wildflower, mushroom & forest bush accents (GPU GrassInstancer owns the 3,000 grass tufts cleanly!)
